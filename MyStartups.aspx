@@ -181,7 +181,7 @@
                     </div>
 
                     <div>
-                        <asp:LinkButton ID="btnDelete" runat="server" CommandName="DeleteStartup" CommandArgument='<%# Eval("StartupId") %>' CssClass="text-danger small text-decoration-none" OnClientClick="return confirm('Are you sure you want to delete this startup? All associated team and position records will be permanently removed.');">
+                        <asp:LinkButton ID="btnDelete" runat="server" CommandName="DeleteStartup" CommandArgument='<%# Eval("StartupId") %>' CausesValidation="false" CssClass="text-danger small text-decoration-none" OnClientClick="return confirm('Are you sure you want to delete this startup? All associated team and position records will be permanently removed.');">
                             <i class="bi bi-trash3 me-1"></i> Delete
                         </asp:LinkButton>
                     </div>

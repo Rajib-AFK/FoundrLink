@@ -2,12 +2,16 @@ using System;
 using System.Data;
 using System.Data.SqlClient;
 using System.Web.UI;
+using System.Web.UI.WebControls;
 using FoundrLink.Helpers;
+using FoundrLink.Services;
+using FoundrLink.Services.Interfaces;
 
 namespace FoundrLink
 {
     public partial class Messages : Page
     {
+        private readonly IValidationService _validationService = new ValidationService();
         public int CurrentUserId { get; set; }
         public int ActivePartnerId { get; set; } = 0;
 
@@ -191,9 +195,29 @@ namespace FoundrLink
             LoadThreads();
         }
 
+        protected void cvMessageInput_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            string msg = _validationService.SanitizeText(args.Value);
+            if (string.IsNullOrWhiteSpace(msg) || msg.Length > 2000)
+            {
+                args.IsValid = false;
+                return;
+            }
+            if (CurrentUserId == ActivePartnerId)
+            {
+                cvMessageInput.ErrorMessage = "You cannot send a message to yourself.";
+                args.IsValid = false;
+                return;
+            }
+            args.IsValid = true;
+        }
+
         protected void btnSend_Click(object sender, EventArgs e)
         {
-            string msg = txtMessageInput.Text.Trim();
+            Page.Validate("vgSendMessage");
+            if (!Page.IsValid) return;
+
+            string msg = _validationService.SanitizeText(txtMessageInput.Text);
             if (string.IsNullOrEmpty(msg) || CurrentUserId == ActivePartnerId) return;
 
             try

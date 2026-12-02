@@ -57,16 +57,16 @@
                 </div>
 
                 <div class="pt-4 border-top d-flex flex-wrap gap-3 align-items-center" style="border-color: #F1F5F9 !important;">
-                    <asp:Button ID="btnRequestJoin" runat="server" Text="Request to Join" CssClass="btn-fl-primary px-4" OnClick="btnRequestJoin_Click" />
-                    <asp:Button ID="btnWithdrawJoin" runat="server" Text="Withdraw Request" CssClass="btn btn-outline-danger px-3" OnClick="btnWithdrawJoin_Click" Visible="false" />
+                    <asp:Button ID="btnRequestJoin" runat="server" Text="Request to Join" CssClass="btn-fl-primary px-4" CausesValidation="false" OnClick="btnRequestJoin_Click" />
+                    <asp:Button ID="btnWithdrawJoin" runat="server" Text="Withdraw Request" CssClass="btn btn-outline-danger px-3" CausesValidation="false" OnClick="btnWithdrawJoin_Click" Visible="false" />
                     <asp:Panel ID="pnlTeamMemberBadge" runat="server" Visible="false" CssClass="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 fs-6">
                         <i class="bi bi-check-circle-fill me-1"></i> You are a Team Member
                     </asp:Panel>
-                    <asp:Button ID="btnContactFounder" runat="server" Text="Contact Founder" CssClass="btn-fl-outline px-4" OnClick="btnContactFounder_Click" />
+                    <asp:Button ID="btnContactFounder" runat="server" Text="Contact Founder" CssClass="btn-fl-outline px-4" CausesValidation="false" OnClick="btnContactFounder_Click" />
                     <a id="lnkTeamDetails" runat="server" href="#" class="btn-fl-outline ms-auto">
                         <i class="bi bi-people me-1"></i> View Team &amp; Careers
                     </a>
-                    <asp:LinkButton ID="btnOpenReport" runat="server" CssClass="text-muted small text-decoration-none ms-2" OnClick="btnOpenReport_Click" ToolTip="Report this startup listing">
+                    <asp:LinkButton ID="btnOpenReport" runat="server" CssClass="text-muted small text-decoration-none ms-2" CausesValidation="false" OnClick="btnOpenReport_Click" ToolTip="Report this startup listing">
                         <i class="bi bi-flag"></i> Report
                     </asp:LinkButton>
                 </div>
@@ -79,6 +79,7 @@
                 <asp:Panel ID="pnlReportStartup" runat="server" Visible="false" CssClass="card border-warning-subtle bg-light p-3 mt-3 rounded-3">
                     <h6 class="fw-bold text-dark mb-1"><i class="bi bi-flag-fill text-danger me-1"></i> Report this Startup Listing</h6>
                     <p class="text-muted small mb-2" style="font-size:0.8rem;">Reports are confidential and reviewed directly by FoundrLink platform operations within 24 hours.</p>
+                    <asp:ValidationSummary ID="vsReportStartup" runat="server" ValidationGroup="vgReportStartup" CssClass="alert alert-danger py-2 small mb-2" HeaderText="Please fix the following errors:" DisplayMode="BulletList" ForeColor="" />
                     <div class="row g-2 mb-2">
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold text-dark mb-1">Reason for Report <span class="text-danger">*</span></label>
@@ -89,15 +90,18 @@
                                 <asp:ListItem Text="Inappropriate Content" Value="Inappropriate Content" />
                                 <asp:ListItem Text="Other Terms Violation" Value="Other" />
                             </asp:DropDownList>
+                            <asp:CustomValidator ID="cvReportCategory" runat="server" ControlToValidate="ddlReportCategory" OnServerValidate="cvReportCategory_ServerValidate" ErrorMessage="Please select a valid report reason." CssClass="text-danger small mt-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgReportStartup" />
                         </div>
                         <div class="col-12">
                             <label class="form-label small fw-semibold text-dark mb-1">Explanation <span class="text-danger">*</span></label>
                             <asp:TextBox ID="txtReportDetails" runat="server" TextMode="MultiLine" Rows="3" MaxLength="500" CssClass="form-control form-control-sm" placeholder="Please provide specific details explaining the violation (max 500 characters)..." />
+                            <asp:RequiredFieldValidator ID="rfvReportDetails" runat="server" ControlToValidate="txtReportDetails" ErrorMessage="Please provide an explanation or description of the issue." CssClass="text-danger small mt-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgReportStartup" />
+                            <asp:CustomValidator ID="cvReportDetails" runat="server" ControlToValidate="txtReportDetails" OnServerValidate="cvReportDetails_ServerValidate" ErrorMessage="Explanation must be between 10 and 500 characters." CssClass="text-danger small mt-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgReportStartup" />
                         </div>
                     </div>
                     <div class="d-flex gap-2">
-                        <asp:Button ID="btnSubmitReport" runat="server" Text="Submit Report" CssClass="btn btn-sm btn-danger px-3" OnClick="btnSubmitReport_Click" />
-                        <asp:Button ID="btnCancelReport" runat="server" Text="Cancel" CssClass="btn btn-sm btn-outline-secondary px-3" OnClick="btnCancelReport_Click" />
+                        <asp:Button ID="btnSubmitReport" runat="server" Text="Submit Report" CssClass="btn btn-sm btn-danger px-3" ValidationGroup="vgReportStartup" OnClick="btnSubmitReport_Click" />
+                        <asp:Button ID="btnCancelReport" runat="server" Text="Cancel" CssClass="btn btn-sm btn-outline-secondary px-3" CausesValidation="false" OnClick="btnCancelReport_Click" />
                     </div>
                 </asp:Panel>
             </div>

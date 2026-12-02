@@ -266,7 +266,7 @@
                                     <span class="badge rounded-pill px-2 py-1 fw-bold" style="background-color: #ECFDF5; color: #059669; border: 1px solid #A7F3D0; font-size: 0.68rem;">
                                         <i class="bi bi-stars"></i> <%# GetMatchPercent(Eval("Role")) %>% Match
                                     </span>
-                                    <asp:LinkButton ID="btnConnect" runat="server" CommandName="Connect" CommandArgument='<%# Eval("UserId") %>' CssClass="btn btn-sm btn-outline-secondary rounded-circle" style="width: 32px; height: 32px; display:flex; align-items:center; justify-content:center; padding:0;" ToolTip="Connect">
+                                    <asp:LinkButton ID="btnConnect" runat="server" CommandName="Connect" CommandArgument='<%# Eval("UserId") %>' CausesValidation="false" CssClass="btn btn-sm btn-outline-secondary rounded-circle" style="width: 32px; height: 32px; display:flex; align-items:center; justify-content:center; padding:0;" ToolTip="Connect">
                                         <i class="bi bi-person-plus"></i>
                                     </asp:LinkButton>
                                 </div>

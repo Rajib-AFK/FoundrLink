@@ -124,6 +124,9 @@ namespace FoundrLink
 
         protected void btnAddSkill_Click(object sender, EventArgs e)
         {
+            Page.Validate("vgAddSkill");
+            if (!Page.IsValid) return;
+
             string custom = txtCustomSkill.Text.Trim();
             if (!string.IsNullOrEmpty(custom))
             {

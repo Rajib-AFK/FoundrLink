@@ -2,12 +2,19 @@ using System;
 using System.Data;
 using System.IO;
 using System.Web.UI;
+using System.Web.UI.WebControls;
 using FoundrLink.Helpers;
+using FoundrLink.Services;
+using FoundrLink.Services.Interfaces;
 
 namespace FoundrLink
 {
     public partial class ManageStartup : Page
     {
+        private static readonly string[] PermittedIndustries = { "", "AI/ML", "FinTech", "HealthTech", "Sustainability", "PropTech", "Climate Tech", "B2B SaaS" };
+        private static readonly string[] PermittedStages = { "", "Pre-Seed", "Seed Stage", "Series A", "MVP" };
+        private static readonly string[] PermittedCommitments = { "Full-time / Equity", "Part-time / Equity", "Sweat Equity Only", "Salaried + Equity", "Flexible" };
+        private readonly IValidationService _validationService = new ValidationService();
         private int? _startupId = null;
 
         protected void Page_Load(object sender, EventArgs e)
@@ -101,6 +108,98 @@ namespace FoundrLink
             }
         }
 
+        protected void cvName_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            string val = _validationService.SanitizeText(args.Value);
+            args.IsValid = !string.IsNullOrWhiteSpace(val) && val.Length >= 2 && val.Length <= 200;
+        }
+
+        protected void cvIndustry_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            args.IsValid = Array.Exists(PermittedIndustries, i => string.Equals(i, ddlIndustry.SelectedValue, StringComparison.Ordinal));
+        }
+
+        protected void cvStage_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            args.IsValid = Array.Exists(PermittedStages, s => string.Equals(s, ddlStage.SelectedValue, StringComparison.Ordinal));
+        }
+
+        protected void cvLogo_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            if (!fuLogo.HasFile)
+            {
+                args.IsValid = true;
+                return;
+            }
+
+            if (!SecurityHelper.ValidateUploadedImage(fuLogo.PostedFile, 5 * 1024 * 1024, out string logoError))
+            {
+                cvLogo.ErrorMessage = logoError;
+                args.IsValid = false;
+                return;
+            }
+            args.IsValid = true;
+        }
+
+        protected void cvShortDesc_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            args.IsValid = (args.Value ?? string.Empty).Trim().Length <= 500;
+        }
+
+        protected void cvFullDesc_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            args.IsValid = (args.Value ?? string.Empty).Trim().Length <= 4000;
+        }
+
+        protected void cvOpenRoles_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            string raw = args.Value ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                args.IsValid = true;
+                return;
+            }
+
+            var roles = raw.Split(new[] { '\r', '\n', ',' }, StringSplitOptions.RemoveEmptyEntries);
+            foreach (var role in roles)
+            {
+                if (role.Trim().Length > 200)
+                {
+                    args.IsValid = false;
+                    return;
+                }
+            }
+            args.IsValid = true;
+        }
+
+        protected void cvCommitment_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            args.IsValid = Array.Exists(PermittedCommitments, c => string.Equals(c, args.Value, StringComparison.Ordinal));
+        }
+
+        protected void cvWebsite_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            string url = (args.Value ?? string.Empty).Trim();
+            if (string.IsNullOrEmpty(url))
+            {
+                args.IsValid = true;
+                return;
+            }
+
+            if (!System.Text.RegularExpressions.Regex.IsMatch(url, @"^https?://[^\s]+$", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+            {
+                args.IsValid = true; // Scheme prefix check handled by revWebsite
+                return;
+            }
+
+            if (url.Length > 300 || !_validationService.ValidateUrl(url, false, out _))
+            {
+                args.IsValid = false;
+                return;
+            }
+            args.IsValid = true;
+        }
+
         protected void btnSaveDraft_Click(object sender, EventArgs e)
         {
             SaveStartup("Draft");
@@ -113,6 +212,7 @@ namespace FoundrLink
 
         private void SaveStartup(string status)
         {
+            Page.Validate("vgStartup");
             if (!Page.IsValid) return;
 
             int? currentUserId = SecurityHelper.GetCurrentUserId();
@@ -125,18 +225,18 @@ namespace FoundrLink
             int founderId = currentUserId.Value;
             bool isAdmin = SecurityHelper.IsUserAdmin();
 
-            string name = txtName.Text.Trim();
-            string tagline = txtTagline.Text.Trim();
+            string name = _validationService.SanitizeText(txtName.Text);
+            string tagline = _validationService.SanitizeText(txtTagline.Text);
             string industry = ddlIndustry.SelectedValue;
             string stage = !string.IsNullOrEmpty(ddlStage.SelectedValue) ? ddlStage.SelectedValue : "Seed Stage";
-            string shortDesc = txtShortDesc.Text.Trim();
-            string fullDesc = txtFullDesc.Text.Trim();
-            string problem = txtProblem.Text.Trim();
-            string solution = txtSolution.Text.Trim();
+            string shortDesc = _validationService.SanitizeText(txtShortDesc.Text);
+            string fullDesc = _validationService.SanitizeText(txtFullDesc.Text);
+            string problem = _validationService.SanitizeText(txtProblem.Text);
+            string solution = _validationService.SanitizeText(txtSolution.Text);
             int.TryParse(txtTeamSize.Text.Trim(), out int teamSize);
             if (teamSize < 1) teamSize = 1;
-            string skills = txtSkills.Text.Trim();
-            string location = txtLocation.Text.Trim();
+            string skills = _validationService.SanitizeText(txtSkills.Text);
+            string location = _validationService.SanitizeText(txtLocation.Text);
             string website = txtWebsite.Text.Trim();
 
             decimal.TryParse(txtFundingGoal.Text.Trim(), out decimal fundingGoal);

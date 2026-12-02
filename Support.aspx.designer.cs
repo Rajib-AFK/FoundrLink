@@ -10,12 +10,17 @@ namespace FoundrLink
     {
         protected global::System.Web.UI.WebControls.Panel pnlAlertSuccess;
         protected global::System.Web.UI.WebControls.Literal litAlertSuccess;
+        protected global::System.Web.UI.WebControls.ValidationSummary vsSupport;
         protected global::System.Web.UI.WebControls.DropDownList ddlCategory;
+        protected global::System.Web.UI.WebControls.CustomValidator cvCategory;
         protected global::System.Web.UI.WebControls.DropDownList ddlPriority;
+        protected global::System.Web.UI.WebControls.CustomValidator cvPriority;
         protected global::System.Web.UI.WebControls.TextBox txtSubject;
         protected global::System.Web.UI.WebControls.RequiredFieldValidator rfvSubject;
+        protected global::System.Web.UI.WebControls.CustomValidator cvSubject;
         protected global::System.Web.UI.WebControls.TextBox txtDetails;
         protected global::System.Web.UI.WebControls.RequiredFieldValidator rfvDetails;
+        protected global::System.Web.UI.WebControls.CustomValidator cvDetails;
         protected global::System.Web.UI.WebControls.Button btnSubmitTicket;
     }
 }

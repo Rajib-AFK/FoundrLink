@@ -33,6 +33,7 @@ namespace FoundrLink
 
         protected void btnSignIn_Click(object sender, EventArgs e)
         {
+            Page.Validate("vgLogin");
             if (!Page.IsValid) return;
 
             string email = txtEmail.Text.Trim();
@@ -47,6 +48,12 @@ namespace FoundrLink
             {
                 var remaining = (lockoutUntil.Value - DateTime.UtcNow).Minutes + 1;
                 ShowError($"Too many failed sign-in attempts. Account access is temporarily locked for security. Please try again in {remaining} minute(s).");
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrEmpty(password))
+            {
+                ShowError("Email address and password are required.");
                 return;
             }
 

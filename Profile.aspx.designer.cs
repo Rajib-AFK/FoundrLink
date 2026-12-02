@@ -34,8 +34,12 @@ namespace FoundrLink
         protected global::System.Web.UI.WebControls.Panel pnlProfileAlert;
         protected global::System.Web.UI.WebControls.Literal litProfileAlertMessage;
         protected global::System.Web.UI.WebControls.Panel pnlReportUser;
+        protected global::System.Web.UI.WebControls.ValidationSummary vsReportProfile;
         protected global::System.Web.UI.WebControls.DropDownList ddlReportUserCategory;
+        protected global::System.Web.UI.WebControls.CustomValidator cvReportUserCategory;
         protected global::System.Web.UI.WebControls.TextBox txtReportUserDetails;
+        protected global::System.Web.UI.WebControls.RequiredFieldValidator rfvReportUserDetails;
+        protected global::System.Web.UI.WebControls.CustomValidator cvReportUserDetails;
         protected global::System.Web.UI.WebControls.Button btnSubmitReportUser;
         protected global::System.Web.UI.WebControls.Button btnCancelReportUser;
     }

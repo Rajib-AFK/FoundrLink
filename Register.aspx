@@ -121,17 +121,21 @@
                     <asp:Literal ID="litErrorMessage" runat="server" />
                 </asp:Panel>
 
+                <asp:ValidationSummary ID="vsRegister" runat="server" ValidationGroup="vgRegister" CssClass="alert alert-danger py-2 small mb-3" HeaderText="Please fix the following errors:" DisplayMode="BulletList" ForeColor="" />
+
                 <div class="mb-3">
                     <label class="form-label small fw-semibold text-dark mb-1">Full Name</label>
-                    <asp:TextBox ID="txtFullName" runat="server" CssClass="form-control" placeholder="e.g. Jatin Das" style="height: 44px;" />
-                    <asp:RequiredFieldValidator ID="rfvFullName" runat="server" ControlToValidate="txtFullName" ErrorMessage="Full Name is required." CssClass="text-danger small" Display="Dynamic" ValidationGroup="vgRegister" />
+                    <asp:TextBox ID="txtFullName" runat="server" CssClass="form-control" placeholder="e.g. Jatin Das" MaxLength="200" style="height: 44px;" />
+                    <asp:RequiredFieldValidator ID="rfvFullName" runat="server" ControlToValidate="txtFullName" ErrorMessage="Full Name is required." CssClass="text-danger small mt-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgRegister" />
+                    <asp:CustomValidator ID="cvFullName" runat="server" ControlToValidate="txtFullName" OnServerValidate="cvFullName_ServerValidate" ErrorMessage="Please provide your full name (2 to 200 characters)." CssClass="text-danger small mt-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgRegister" />
                 </div>
 
                 <div class="mb-3">
                     <label class="form-label small fw-semibold text-dark mb-1">Email Address</label>
-                    <asp:TextBox ID="txtEmail" runat="server" CssClass="form-control" placeholder="alex@ripaldesign.studio" TextMode="Email" style="height: 44px;" />
-                    <asp:RequiredFieldValidator ID="rfvEmail" runat="server" ControlToValidate="txtEmail" ErrorMessage="Email is required." CssClass="text-danger small" Display="Dynamic" ValidationGroup="vgRegister" />
-                    <asp:RegularExpressionValidator ID="revEmail" runat="server" ControlToValidate="txtEmail" ValidationExpression="^[^@\s]+@[^@\s]+\.[^@\s]+$" ErrorMessage="Invalid email address format." CssClass="text-danger small" Display="Dynamic" ValidationGroup="vgRegister" />
+                    <asp:TextBox ID="txtEmail" runat="server" CssClass="form-control" placeholder="alex@ripaldesign.studio" TextMode="SingleLine" MaxLength="254" style="height: 44px;" />
+                    <asp:RequiredFieldValidator ID="rfvEmail" runat="server" ControlToValidate="txtEmail" ErrorMessage="Email address is required." CssClass="text-danger small mt-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgRegister" />
+                    <asp:RegularExpressionValidator ID="revEmail" runat="server" ControlToValidate="txtEmail" ValidationExpression="^[^@\s]+@[^@\s]+\.[^@\s]+$" ErrorMessage="Please enter a valid email address format (e.g. alex@ripaldesign.studio)." CssClass="text-danger small mt-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgRegister" />
+                    <asp:CustomValidator ID="cvEmailUnique" runat="server" ControlToValidate="txtEmail" OnServerValidate="cvEmailUnique_ServerValidate" ErrorMessage="An account with this email address already exists." CssClass="text-danger small mt-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgRegister" />
                 </div>
 
                 <div class="mb-3">
@@ -142,21 +146,23 @@
                         <asp:ListItem Value="Investor" Text="Investor / Angel" />
                         <asp:ListItem Value="Technical" Text="Technical Specialist / Engineer" />
                     </asp:DropDownList>
-                    <asp:RequiredFieldValidator ID="rfvRole" runat="server" ControlToValidate="ddlRole" InitialValue="" ErrorMessage="Please select a primary role." CssClass="text-danger small" Display="Dynamic" ValidationGroup="vgRegister" />
+                    <asp:RequiredFieldValidator ID="rfvRole" runat="server" ControlToValidate="ddlRole" InitialValue="" ErrorMessage="Please select a primary role." CssClass="text-danger small mt-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgRegister" />
+                    <asp:CustomValidator ID="cvRole" runat="server" ControlToValidate="ddlRole" OnServerValidate="cvRole_ServerValidate" ErrorMessage="Please select a valid account role." CssClass="text-danger small mt-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgRegister" />
                 </div>
 
                 <div class="row g-2 mb-3">
                     <div class="col-6">
                         <label class="form-label small fw-semibold text-dark mb-1">Password</label>
-                        <asp:TextBox ID="txtPassword" runat="server" CssClass="form-control" TextMode="Password" placeholder="••••••••" style="height: 44px;" autocomplete="new-password" />
-                        <asp:RequiredFieldValidator ID="rfvPassword" runat="server" ControlToValidate="txtPassword" ErrorMessage="Password required." CssClass="text-danger small" Display="Dynamic" ValidationGroup="vgRegister" />
-                        <asp:RegularExpressionValidator ID="revPassword" runat="server" ControlToValidate="txtPassword" ValidationExpression=".{8,}" ErrorMessage="Must be at least 8 characters." CssClass="text-danger small" Display="Dynamic" ValidationGroup="vgRegister" />
+                        <asp:TextBox ID="txtPassword" runat="server" CssClass="form-control" TextMode="Password" MaxLength="128" placeholder="••••••••" style="height: 44px;" autocomplete="new-password" />
+                        <asp:RequiredFieldValidator ID="rfvPassword" runat="server" ControlToValidate="txtPassword" ErrorMessage="Password is required." CssClass="text-danger small mt-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgRegister" />
+                        <asp:RegularExpressionValidator ID="revPassword" runat="server" ControlToValidate="txtPassword" ValidationExpression="^.{8,128}$" ErrorMessage="Password must be between 8 and 128 characters." CssClass="text-danger small mt-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgRegister" />
+                        <asp:CustomValidator ID="cvPasswordPolicy" runat="server" ControlToValidate="txtPassword" OnServerValidate="cvPasswordPolicy_ServerValidate" ErrorMessage="Password must contain at least one digit or special character." CssClass="text-danger small mt-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgRegister" />
                     </div>
                     <div class="col-6">
                         <label class="form-label small fw-semibold text-dark mb-1">Confirm Password</label>
-                        <asp:TextBox ID="txtConfirmPassword" runat="server" CssClass="form-control" TextMode="Password" placeholder="••••••••" style="height: 44px;" autocomplete="new-password" />
-                        <asp:RequiredFieldValidator ID="rfvConfirm" runat="server" ControlToValidate="txtConfirmPassword" ErrorMessage="Confirm required." CssClass="text-danger small" Display="Dynamic" ValidationGroup="vgRegister" />
-                        <asp:CompareValidator ID="cvPasswords" runat="server" ControlToValidate="txtConfirmPassword" ControlToCompare="txtPassword" ErrorMessage="Passwords do not match." CssClass="text-danger small" Display="Dynamic" ValidationGroup="vgRegister" />
+                        <asp:TextBox ID="txtConfirmPassword" runat="server" CssClass="form-control" TextMode="Password" MaxLength="128" placeholder="••••••••" style="height: 44px;" autocomplete="new-password" />
+                        <asp:RequiredFieldValidator ID="rfvConfirm" runat="server" ControlToValidate="txtConfirmPassword" ErrorMessage="Please confirm your password." CssClass="text-danger small mt-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgRegister" />
+                        <asp:CompareValidator ID="cvPasswords" runat="server" ControlToValidate="txtConfirmPassword" ControlToCompare="txtPassword" ErrorMessage="Passwords do not match." CssClass="text-danger small mt-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgRegister" />
                     </div>
                 </div>
 

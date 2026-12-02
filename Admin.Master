@@ -91,7 +91,7 @@
                             <div class="text-muted small" style="font-size: 0.72rem;">Admin Console</div>
                         </div>
                     </div>
-                    <asp:LinkButton ID="btnAdminLogout" runat="server" CssClass="text-secondary p-1" OnClick="btnAdminLogout_Click" ToolTip="Log out">
+                    <asp:LinkButton ID="btnAdminLogout" runat="server" CssClass="text-secondary p-1" CausesValidation="false" OnClick="btnAdminLogout_Click" ToolTip="Log out">
                         <i class="bi bi-box-arrow-right"></i>
                     </asp:LinkButton>
                 </div>

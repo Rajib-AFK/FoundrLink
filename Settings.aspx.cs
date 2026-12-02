@@ -4,12 +4,17 @@ using System.Data.SqlClient;
 using System.IO;
 using System.Linq;
 using System.Web.UI;
+using System.Web.UI.WebControls;
 using FoundrLink.Helpers;
+using FoundrLink.Services;
+using FoundrLink.Services.Interfaces;
 
 namespace FoundrLink
 {
     public partial class Settings : Page
     {
+        private static readonly string[] PermittedAvailabilities = { "Full-time", "Part-time", "Side Hustle / Nights & Weekends", "Advisory" };
+        private readonly IValidationService _validationService = new ValidationService();
         private int CurrentUserId;
 
         protected void Page_Load(object sender, EventArgs e)
@@ -46,7 +51,11 @@ namespace FoundrLink
                 if (dt.Rows.Count > 0)
                 {
                     DataRow r = dt.Rows[0];
-                    txtFullName.Text = r["FullName"].ToString();
+                    string fullName = r["FullName"].ToString().Trim();
+                    txtFullName.Text = fullName;
+                    var nameParts = fullName.Split(new[] { ' ' }, 2, StringSplitOptions.RemoveEmptyEntries);
+                    txtFirstName.Text = nameParts.Length > 0 ? nameParts[0] : string.Empty;
+                    txtLastName.Text = nameParts.Length > 1 ? nameParts[1] : string.Empty;
                     txtEmail.Text = r["Email"].ToString();
                     txtTitle.Text = r["Title"] != DBNull.Value ? r["Title"].ToString() : "";
                     txtCompany.Text = r["Company"] != DBNull.Value ? r["Company"].ToString() : "";
@@ -91,16 +100,88 @@ namespace FoundrLink
             }
         }
 
+        protected void cvAvatar_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            if (!fuAvatar.HasFile)
+            {
+                args.IsValid = true;
+                return;
+            }
+
+            const int maxSizeBytes = 5 * 1024 * 1024;
+            if (!SecurityHelper.ValidateUploadedImage(fuAvatar.PostedFile, maxSizeBytes, out string uploadError))
+            {
+                cvAvatar.ErrorMessage = uploadError;
+                args.IsValid = false;
+                return;
+            }
+            args.IsValid = true;
+        }
+
+        protected void cvProfileName_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            string combined = GetCombinedFullName();
+            args.IsValid = !string.IsNullOrWhiteSpace(combined) && combined.Length >= 2 && combined.Length <= 200;
+        }
+
+        protected void cvEmailUnique_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            string email = (args.Value ?? string.Empty).Trim();
+            if (!_validationService.ValidateEmail(email, out _))
+            {
+                args.IsValid = true;
+                return;
+            }
+
+            string checkEmailSql = "SELECT COUNT(1) FROM Users WHERE Email = @Email AND UserId <> @UserId";
+            int exists = Convert.ToInt32(DbHelper.ExecuteScalar(checkEmailSql,
+                new SqlParameter("@Email", email),
+                new SqlParameter("@UserId", CurrentUserId)));
+            args.IsValid = exists == 0;
+        }
+
+        protected void cvBioLength_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            string bio = (args.Value ?? string.Empty).Trim();
+            args.IsValid = bio.Length <= 2000;
+        }
+
+        protected void cvNewPasswordPolicy_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            string newPass = args.Value ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(newPass) || newPass.Length < 8 || newPass.Length > 128)
+            {
+                args.IsValid = true; // Length and required checks handled by rfvNewPassword and revNewPassword
+                return;
+            }
+            if (!_validationService.ValidatePassword(newPass, out string err))
+            {
+                cvNewPasswordPolicy.ErrorMessage = err;
+                args.IsValid = false;
+                return;
+            }
+            args.IsValid = true;
+        }
+
+        private string GetCombinedFullName()
+        {
+            string first = _validationService.SanitizeText(txtFirstName.Text);
+            string last = _validationService.SanitizeText(txtLastName.Text);
+            return string.IsNullOrWhiteSpace(last) ? first : (first + " " + last).Trim();
+        }
+
         protected void btnSaveProfile_Click(object sender, EventArgs e)
         {
+            Page.Validate("ProfileGroup");
             if (!Page.IsValid) return;
 
-            string fullName = txtFullName.Text.Trim();
+            string fullName = GetCombinedFullName();
+            txtFullName.Text = fullName;
             string email = txtEmail.Text.Trim();
-            string title = txtTitle.Text.Trim();
-            string company = txtCompany.Text.Trim();
-            string location = txtLocation.Text.Trim();
-            string bio = txtBio.Text.Trim();
+            string title = _validationService.SanitizeText(txtTitle.Text);
+            string company = _validationService.SanitizeText(txtCompany.Text);
+            string location = _validationService.SanitizeText(txtLocation.Text);
+            string bio = _validationService.SanitizeText(txtBio.Text);
             string avatarUrl = txtAvatarUrl.Text.Trim();
             string newSavedPhysicalPath = null;
 
@@ -239,13 +320,41 @@ namespace FoundrLink
             }
         }
 
+        protected void cvSkillsLength_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            args.IsValid = (args.Value ?? string.Empty).Trim().Length <= 500;
+        }
+
+        protected void cvAvailability_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            args.IsValid = Array.Exists(PermittedAvailabilities, a => string.Equals(a, args.Value, StringComparison.Ordinal));
+        }
+
+        protected void cvInterestsLength_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            args.IsValid = (args.Value ?? string.Empty).Trim().Length <= 500;
+        }
+
+        protected void cvCanOfferLength_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            args.IsValid = (args.Value ?? string.Empty).Trim().Length <= 2000;
+        }
+
+        protected void cvLookingForLength_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            args.IsValid = (args.Value ?? string.Empty).Trim().Length <= 2000;
+        }
+
         protected void btnSaveFounderProfile_Click(object sender, EventArgs e)
         {
-            string skills = txtSkills.Text.Trim();
+            Page.Validate("FounderProfileGroup");
+            if (!Page.IsValid) return;
+
+            string skills = _validationService.SanitizeText(txtSkills.Text);
             string availability = ddlAvailability.SelectedValue;
-            string interests = txtInterests.Text.Trim();
-            string canOffer = txtCanOffer.Text.Trim();
-            string lookingFor = txtLookingFor.Text.Trim();
+            string interests = _validationService.SanitizeText(txtInterests.Text);
+            string canOffer = _validationService.SanitizeText(txtCanOffer.Text);
+            string lookingFor = _validationService.SanitizeText(txtLookingFor.Text);
 
             try
             {
@@ -298,27 +407,28 @@ namespace FoundrLink
 
         protected void btnUpdatePassword_Click(object sender, EventArgs e)
         {
+            Page.Validate("PasswordGroup");
             if (!Page.IsValid) return;
 
             // ASVS V2.1: Do not trim or alter passwords
             string currentPass = txtCurrentPassword.Text;
             string newPass = txtNewPassword.Text;
 
-            if (string.IsNullOrEmpty(currentPass) || string.IsNullOrEmpty(newPass))
+            if (string.IsNullOrWhiteSpace(currentPass))
             {
-                litAlertError.Text = "Please provide both your current and new password.";
+                litAlertError.Text = "Please provide your current password.";
                 pnlAlertError.Visible = true;
                 return;
             }
 
-            if (newPass.Length < 8)
+            if (!_validationService.ValidatePassword(newPass, out string policyErr))
             {
-                litAlertError.Text = "New password must be at least 8 characters long.";
+                litAlertError.Text = policyErr;
                 pnlAlertError.Visible = true;
                 return;
             }
 
-            if (newPass != txtConfirmPassword.Text)
+            if (!string.Equals(newPass, txtConfirmPassword.Text, StringComparison.Ordinal))
             {
                 litAlertError.Text = "New password and confirm password do not match.";
                 pnlAlertError.Visible = true;

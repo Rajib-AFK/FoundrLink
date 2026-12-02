@@ -32,6 +32,8 @@
                 <h4 class="fw-bold text-dark mb-1">Submit a Support Ticket</h4>
                 <p class="text-muted small mb-4">Our dedicated concierge responds to founders and investors within 4 business hours.</p>
 
+                <asp:ValidationSummary ID="vsSupport" runat="server" ValidationGroup="vgSupport" CssClass="alert alert-danger py-2 small mb-3" HeaderText="Please fix the following errors:" DisplayMode="BulletList" ForeColor="" />
+
                 <div class="row g-3">
                     <div class="col-md-6">
                         <label class="form-label fw-semibold small">Subject Category <span class="text-danger">*</span></label>
@@ -42,6 +44,7 @@
                             <asp:ListItem Text="Report Suspicious Activity" Value="Moderation" />
                             <asp:ListItem Text="Billing or Premium Features" Value="Billing" />
                         </asp:DropDownList>
+                        <asp:CustomValidator ID="cvCategory" runat="server" ControlToValidate="ddlCategory" OnServerValidate="cvCategory_ServerValidate" ErrorMessage="Please select a valid support category." Display="Dynamic" EnableClientScript="false" CssClass="text-danger small mt-1 d-block" ValidationGroup="vgSupport" />
                     </div>
 
                     <div class="col-md-6">
@@ -51,22 +54,25 @@
                             <asp:ListItem Text="High" Value="High" />
                             <asp:ListItem Text="Urgent (Platform Outage)" Value="Urgent" />
                         </asp:DropDownList>
+                        <asp:CustomValidator ID="cvPriority" runat="server" ControlToValidate="ddlPriority" OnServerValidate="cvPriority_ServerValidate" ErrorMessage="Please select a valid priority level." Display="Dynamic" EnableClientScript="false" CssClass="text-danger small mt-1 d-block" ValidationGroup="vgSupport" />
                     </div>
 
                     <div class="col-12">
                         <label class="form-label fw-semibold small">Subject Summary <span class="text-danger">*</span></label>
-                        <asp:TextBox ID="txtSubject" runat="server" CssClass="form-control" placeholder="Brief description of the issue" />
-                        <asp:RequiredFieldValidator ID="rfvSubject" runat="server" ControlToValidate="txtSubject" Display="Dynamic" CssClass="text-danger small" ErrorMessage="Subject is required." />
+                        <asp:TextBox ID="txtSubject" runat="server" CssClass="form-control" MaxLength="400" placeholder="Brief description of the issue" />
+                        <asp:RequiredFieldValidator ID="rfvSubject" runat="server" ControlToValidate="txtSubject" Display="Dynamic" EnableClientScript="false" CssClass="text-danger small mt-1 d-block" ErrorMessage="Subject is required." ValidationGroup="vgSupport" />
+                        <asp:CustomValidator ID="cvSubject" runat="server" ControlToValidate="txtSubject" OnServerValidate="cvSubject_ServerValidate" Display="Dynamic" EnableClientScript="false" CssClass="text-danger small mt-1 d-block" ErrorMessage="Subject must be between 3 and 400 characters." ValidationGroup="vgSupport" />
                     </div>
 
                     <div class="col-12">
                         <label class="form-label fw-semibold small">Detailed Description <span class="text-danger">*</span></label>
-                        <asp:TextBox ID="txtDetails" runat="server" CssClass="form-control" TextMode="MultiLine" Rows="5" placeholder="Please describe what happened, steps to reproduce, or any startup link..." />
-                        <asp:RequiredFieldValidator ID="rfvDetails" runat="server" ControlToValidate="txtDetails" Display="Dynamic" CssClass="text-danger small" ErrorMessage="Description is required." />
+                        <asp:TextBox ID="txtDetails" runat="server" CssClass="form-control" TextMode="MultiLine" Rows="5" MaxLength="2000" placeholder="Please describe what happened, steps to reproduce, or any startup link..." />
+                        <asp:RequiredFieldValidator ID="rfvDetails" runat="server" ControlToValidate="txtDetails" Display="Dynamic" EnableClientScript="false" CssClass="text-danger small mt-1 d-block" ErrorMessage="Description is required." ValidationGroup="vgSupport" />
+                        <asp:CustomValidator ID="cvDetails" runat="server" ControlToValidate="txtDetails" OnServerValidate="cvDetails_ServerValidate" Display="Dynamic" EnableClientScript="false" CssClass="text-danger small mt-1 d-block" ErrorMessage="Description must be between 10 and 2000 characters." ValidationGroup="vgSupport" />
                     </div>
 
                     <div class="col-12 pt-2">
-                        <asp:Button ID="btnSubmitTicket" runat="server" Text="Submit Ticket" CssClass="btn btn-fl-teal px-4 py-2" OnClick="btnSubmitTicket_Click" />
+                        <asp:Button ID="btnSubmitTicket" runat="server" Text="Submit Ticket" CssClass="btn btn-fl-teal px-4 py-2" ValidationGroup="vgSupport" OnClick="btnSubmitTicket_Click" />
                     </div>
                 </div>
             </div>

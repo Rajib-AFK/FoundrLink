@@ -127,14 +127,16 @@
                     </asp:Panel>
 
                     <asp:Panel ID="pnlForm" runat="server">
+                        <asp:ValidationSummary ID="vsForgot" runat="server" ValidationGroup="vgForgot" CssClass="alert alert-danger py-2 small mb-3" HeaderText="Please fix the following errors:" DisplayMode="BulletList" ForeColor="" />
+
                         <div class="mb-4">
                             <label class="form-label small fw-semibold text-dark mb-1">Email address</label>
                             <div class="fl-input-icon-wrapper">
                                 <i class="bi bi-envelope"></i>
-                                <asp:TextBox ID="txtEmail" runat="server" CssClass="form-control" placeholder="you@ripaldesign.studio" TextMode="Email" />
+                                <asp:TextBox ID="txtEmail" runat="server" CssClass="form-control" placeholder="you@ripaldesign.studio" TextMode="SingleLine" MaxLength="254" />
                             </div>
-                            <asp:RequiredFieldValidator ID="rfvEmail" runat="server" ControlToValidate="txtEmail" ErrorMessage="Email is required." CssClass="text-danger small" Display="Dynamic" ValidationGroup="vgForgot" />
-                            <asp:RegularExpressionValidator ID="revEmail" runat="server" ControlToValidate="txtEmail" ValidationExpression="^[^@\s]+@[^@\s]+\.[^@\s]+$" ErrorMessage="Invalid email address format." CssClass="text-danger small" Display="Dynamic" ValidationGroup="vgForgot" />
+                            <asp:RequiredFieldValidator ID="rfvEmail" runat="server" ControlToValidate="txtEmail" ErrorMessage="Email address is required." CssClass="text-danger small mt-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgForgot" />
+                            <asp:RegularExpressionValidator ID="revEmail" runat="server" ControlToValidate="txtEmail" ValidationExpression="^[^@\s]+@[^@\s]+\.[^@\s]+$" ErrorMessage="Please enter a valid email address format (e.g. you@ripaldesign.studio)." CssClass="text-danger small mt-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgForgot" />
                         </div>
 
                         <asp:Button ID="btnSubmit" runat="server" Text="Request Password Reset" CssClass="btn-fl-black mb-4" OnClick="btnSubmit_Click" ValidationGroup="vgForgot" />

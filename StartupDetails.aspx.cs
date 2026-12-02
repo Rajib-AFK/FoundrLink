@@ -1,12 +1,17 @@
 using System;
 using System.Data;
 using System.Web.UI;
+using System.Web.UI.WebControls;
 using FoundrLink.Helpers;
+using FoundrLink.Services;
+using FoundrLink.Services.Interfaces;
 
 namespace FoundrLink
 {
     public partial class StartupDetails : Page
     {
+        private static readonly string[] PermittedReportCategories = { "Spam", "Suspicious Activity", "Content Violation", "Inappropriate Content", "Other" };
+        private readonly IValidationService _validationService = new ValidationService();
         private int _startupId = 1;
         private int _founderId
         {
@@ -283,6 +288,17 @@ namespace FoundrLink
             txtReportDetails.Text = string.Empty;
         }
 
+        protected void cvReportCategory_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            args.IsValid = Array.Exists(PermittedReportCategories, c => string.Equals(c, args.Value, StringComparison.Ordinal));
+        }
+
+        protected void cvReportDetails_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            string details = _validationService.SanitizeText(args.Value);
+            args.IsValid = !string.IsNullOrWhiteSpace(details) && details.Length >= 10 && details.Length <= 500;
+        }
+
         protected void btnSubmitReport_Click(object sender, EventArgs e)
         {
             if (!SecurityHelper.IsUserLoggedIn())
@@ -290,6 +306,9 @@ namespace FoundrLink
                 Response.Redirect("~/Login.aspx?returnUrl=" + Server.UrlEncode(Request.RawUrl));
                 return;
             }
+
+            Page.Validate("vgReportStartup");
+            if (!Page.IsValid) return;
 
             int? currentUserId = SecurityHelper.GetCurrentUserId();
             string email = Session["Email"]?.ToString();
@@ -311,7 +330,7 @@ namespace FoundrLink
             }
 
             string category = ddlReportCategory.SelectedValue;
-            string details = txtReportDetails.Text.Trim();
+            string details = _validationService.SanitizeText(txtReportDetails.Text);
 
             if (string.IsNullOrWhiteSpace(details))
             {

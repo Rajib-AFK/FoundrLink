@@ -200,23 +200,25 @@
                     <asp:Literal ID="litErrorMessage" runat="server" />
                 </asp:Panel>
 
+                <asp:ValidationSummary ID="vsLogin" runat="server" ValidationGroup="vgLogin" CssClass="alert alert-danger py-2 small mb-3" HeaderText="Please fix the following errors:" DisplayMode="BulletList" ForeColor="" />
+
                 <div class="mb-3">
                     <label class="form-label small fw-semibold text-dark mb-1">Email address</label>
                     <div class="fl-input-icon-wrapper">
                         <i class="bi bi-envelope"></i>
-                        <asp:TextBox ID="txtEmail" runat="server" CssClass="form-control" placeholder="you@ripaldesign.studio" TextMode="Email" />
+                        <asp:TextBox ID="txtEmail" runat="server" CssClass="form-control" placeholder="you@ripaldesign.studio" TextMode="SingleLine" MaxLength="254" />
                     </div>
-                    <asp:RequiredFieldValidator ID="rfvEmail" runat="server" ControlToValidate="txtEmail" ErrorMessage="Email is required." CssClass="text-danger small" Display="Dynamic" ValidationGroup="vgLogin" />
-                    <asp:RegularExpressionValidator ID="revEmail" runat="server" ControlToValidate="txtEmail" ValidationExpression="^[^@\s]+@[^@\s]+\.[^@\s]+$" ErrorMessage="Invalid email address format." CssClass="text-danger small" Display="Dynamic" ValidationGroup="vgLogin" />
+                    <asp:RequiredFieldValidator ID="rfvEmail" runat="server" ControlToValidate="txtEmail" ErrorMessage="Email address is required." CssClass="text-danger small mt-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgLogin" />
+                    <asp:RegularExpressionValidator ID="revEmail" runat="server" ControlToValidate="txtEmail" ValidationExpression="^[^@\s]+@[^@\s]+\.[^@\s]+$" ErrorMessage="Please enter a valid email address format (e.g. you@ripaldesign.studio)." CssClass="text-danger small mt-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgLogin" />
                 </div>
 
                 <div class="mb-3">
                     <label class="form-label small fw-semibold text-dark mb-1">Password</label>
                     <div class="fl-input-icon-wrapper">
                         <i class="bi bi-lock"></i>
-                        <asp:TextBox ID="txtPassword" runat="server" CssClass="form-control" TextMode="Password" placeholder="••••••••" autocomplete="current-password" />
+                        <asp:TextBox ID="txtPassword" runat="server" CssClass="form-control" TextMode="Password" MaxLength="128" placeholder="••••••••" autocomplete="current-password" />
                     </div>
-                    <asp:RequiredFieldValidator ID="rfvPassword" runat="server" ControlToValidate="txtPassword" ErrorMessage="Password is required." CssClass="text-danger small" Display="Dynamic" ValidationGroup="vgLogin" />
+                    <asp:RequiredFieldValidator ID="rfvPassword" runat="server" ControlToValidate="txtPassword" ErrorMessage="Password is required." CssClass="text-danger small mt-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgLogin" />
                 </div>
 
                 <div class="d-flex justify-content-between align-items-center mb-4">

@@ -2,12 +2,17 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Web.UI;
+using System.Web.UI.WebControls;
 using FoundrLink.Helpers;
+using FoundrLink.Services;
+using FoundrLink.Services.Interfaces;
 
 namespace FoundrLink
 {
     public partial class Profile : Page
     {
+        private static readonly string[] PermittedReportCategories = { "Impersonation", "Spam", "Suspicious Activity", "Inappropriate Content", "Other" };
+        private readonly IValidationService _validationService = new ValidationService();
         protected void Page_Load(object sender, EventArgs e)
         {
             if (!IsPostBack)
@@ -276,6 +281,17 @@ namespace FoundrLink
             txtReportUserDetails.Text = string.Empty;
         }
 
+        protected void cvReportUserCategory_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            args.IsValid = Array.Exists(PermittedReportCategories, c => string.Equals(c, args.Value, StringComparison.Ordinal));
+        }
+
+        protected void cvReportUserDetails_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            string details = _validationService.SanitizeText(args.Value);
+            args.IsValid = !string.IsNullOrWhiteSpace(details) && details.Length >= 10 && details.Length <= 500;
+        }
+
         protected void btnSubmitReportUser_Click(object sender, EventArgs e)
         {
             if (!SecurityHelper.IsUserLoggedIn())
@@ -283,6 +299,9 @@ namespace FoundrLink
                 Response.Redirect("~/Login.aspx?returnUrl=" + Server.UrlEncode(Request.RawUrl));
                 return;
             }
+
+            Page.Validate("vgReportProfile");
+            if (!Page.IsValid) return;
 
             int currentUserId = SecurityHelper.GetCurrentUserId().Value;
             if (currentUserId == TargetUserId)
@@ -294,7 +313,7 @@ namespace FoundrLink
                 return;
             }
 
-            string details = txtReportUserDetails.Text.Trim();
+            string details = _validationService.SanitizeText(txtReportUserDetails.Text);
             if (string.IsNullOrWhiteSpace(details))
             {
                 pnlProfileAlert.CssClass = "alert alert-danger alert-dismissible fade show rounded-3 shadow-sm mb-4";

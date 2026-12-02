@@ -11,16 +11,21 @@ namespace FoundrLink.Admin
 {
     public partial class ManageUsers : Page
     {
+        private static readonly string[] PermittedUserRoles = { "Founder", "Co-Founder", "Investor", "Advisor", "Technical", "Admin" };
+        private static readonly string[] PermittedModalRoles = { "Founder", "Co-Founder", "Investor", "Advisor", "Admin" };
         private readonly IUserService _userService;
+        private readonly IValidationService _validationService;
 
         public ManageUsers()
         {
             _userService = new UserService();
+            _validationService = new ValidationService();
         }
 
         public ManageUsers(IUserService userService)
         {
             _userService = userService ?? new UserService();
+            _validationService = new ValidationService();
         }
 
         private int PageIndex
@@ -159,6 +164,15 @@ namespace FoundrLink.Admin
             if (hf == null || !int.TryParse(hf.Value, out int userId)) return;
 
             string newRole = ddl.SelectedValue;
+            if (!Array.Exists(PermittedUserRoles, r => string.Equals(r, newRole, StringComparison.Ordinal)))
+            {
+                litAlertMsg.Text = "Invalid role selection.";
+                pnlAlert.CssClass = "alert alert-danger py-2 small mb-3";
+                pnlAlert.Visible = true;
+                LoadUsers();
+                return;
+            }
+
             int currentAdminId = SecurityHelper.GetCurrentUserId().Value;
 
             if (userId == currentAdminId && newRole != "Admin")
@@ -289,6 +303,50 @@ namespace FoundrLink.Admin
             }
         }
 
+        protected void cvNewFullName_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            string val = _validationService.SanitizeText(args.Value);
+            args.IsValid = !string.IsNullOrWhiteSpace(val) && val.Length >= 2 && val.Length <= 200;
+        }
+
+        protected void cvNewEmailUnique_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            string email = (args.Value ?? string.Empty).Trim();
+            if (!_validationService.ValidateEmail(email, out _))
+            {
+                args.IsValid = true;
+                return;
+            }
+            args.IsValid = !_userService.EmailExists(email);
+        }
+
+        protected void cvNewPasswordPolicy_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            string password = args.Value ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(password) || password.Length < 8 || password.Length > 128)
+            {
+                args.IsValid = true; // Length and required checks handled by rfvNewPassword and revNewPassword
+                return;
+            }
+            if (!_validationService.ValidatePassword(password, out string err))
+            {
+                cvNewPasswordPolicy.ErrorMessage = err;
+                args.IsValid = false;
+                return;
+            }
+            args.IsValid = true;
+        }
+
+        protected void cvNewRole_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            args.IsValid = Array.Exists(PermittedModalRoles, r => string.Equals(r, args.Value, StringComparison.Ordinal));
+        }
+
+        protected void cvNewVerified_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            args.IsValid = args.Value == "1" || args.Value == "0";
+        }
+
         protected void btnCreateUser_Click(object sender, EventArgs e)
         {
             if (!SecurityHelper.IsUserAdmin())
@@ -297,11 +355,20 @@ namespace FoundrLink.Admin
                 return;
             }
 
-            if (!Page.IsValid) return;
+            Page.Validate("CreateUserGroup");
+            if (!Page.IsValid)
+            {
+                litAlertMsg.Text = "Could not create user. Please correct the highlighted validation errors in the Create Platform User dialog.";
+                pnlAlert.CssClass = "alert alert-danger py-2 small mb-3";
+                pnlAlert.Visible = true;
+                ScriptManager.RegisterStartupScript(this, GetType(), "reopenAddUserModal",
+                    "document.addEventListener('DOMContentLoaded', function(){ var el = document.getElementById('addUserModal'); if(el && typeof bootstrap !== 'undefined'){ bootstrap.Modal.getOrCreateInstance(el).show(); } });", true);
+                return;
+            }
 
-            string fullName = txtNewFullName.Text.Trim();
+            string fullName = _validationService.SanitizeText(txtNewFullName.Text);
             string email = txtNewEmail.Text.Trim();
-            string password = txtNewPassword.Text.Trim();
+            string password = txtNewPassword.Text;
             string role = ddlNewRole.SelectedValue;
             bool isVerified = ddlNewVerified.SelectedValue == "1";
 

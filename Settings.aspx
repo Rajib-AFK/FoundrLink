@@ -103,6 +103,8 @@
             <div class="fl-settings-card">
                 <h4 class="fw-bold text-dark mb-4" style="font-size: 1.25rem;">Profile Information</h4>
 
+                <asp:ValidationSummary ID="vsProfile" runat="server" ValidationGroup="ProfileGroup" CssClass="alert alert-danger py-2 small mb-3" HeaderText="Please fix the following profile errors:" DisplayMode="BulletList" ForeColor="" />
+
                 <!-- Profile Photo Upload Section -->
                 <div class="d-flex flex-wrap align-items-center gap-4 mb-4 p-3 bg-light rounded-3 border">
                     <asp:Image ID="imgAvatarPreview" runat="server" CssClass="rounded-circle border shadow-sm" Width="80" Height="80" style="object-fit: cover; flex-shrink: 0;" ImageUrl="~/Images/default-avatar.png" />
@@ -112,50 +114,54 @@
                         <div class="text-muted small" style="font-size: 0.75rem;">
                             Upload a JPG, PNG, or WebP image (max 5 MB).
                         </div>
+                        <asp:CustomValidator ID="cvAvatar" runat="server" OnServerValidate="cvAvatar_ServerValidate" ErrorMessage="Invalid profile photo file." Display="Dynamic" EnableClientScript="false" CssClass="text-danger small mt-1 d-block" ValidationGroup="ProfileGroup" />
                     </div>
                 </div>
 
                 <div class="row g-3 mb-3">
                     <div class="col-6">
-                        <label class="form-label small fw-semibold text-dark mb-1">First Name</label>
-                        <input type="text" id="txtFirstName" class="form-control" style="height: 44px;" oninput="syncFullName()" />
+                        <label class="form-label small fw-semibold text-dark mb-1">First Name <span class="text-danger">*</span></label>
+                        <asp:TextBox ID="txtFirstName" runat="server" CssClass="form-control" MaxLength="100" style="height: 44px;" />
+                        <asp:RequiredFieldValidator ID="rfvFirstName" runat="server" ControlToValidate="txtFirstName" Display="Dynamic" EnableClientScript="false" CssClass="text-danger small mt-1 d-block" ErrorMessage="First Name is required." ValidationGroup="ProfileGroup" />
+                        <asp:CustomValidator ID="cvProfileName" runat="server" ControlToValidate="txtFirstName" OnServerValidate="cvProfileName_ServerValidate" Display="Dynamic" EnableClientScript="false" CssClass="text-danger small mt-1 d-block" ErrorMessage="Full Name must be between 2 and 200 characters." ValidationGroup="ProfileGroup" />
                     </div>
                     <div class="col-6">
                         <label class="form-label small fw-semibold text-dark mb-1">Last Name</label>
-                        <input type="text" id="txtLastName" class="form-control" style="height: 44px;" oninput="syncFullName()" />
+                        <asp:TextBox ID="txtLastName" runat="server" CssClass="form-control" MaxLength="100" style="height: 44px;" />
                     </div>
                 </div>
 
-                <!-- Hidden / Synced server controls -->
+                <!-- Hidden compatibility control kept for code-behind compatibility -->
                 <asp:TextBox ID="txtFullName" runat="server" style="display:none;" />
-                <asp:RequiredFieldValidator ID="rfvFullName" runat="server" ControlToValidate="txtFullName" Display="Dynamic" CssClass="text-danger small" ErrorMessage="Full Name is required." ValidationGroup="ProfileGroup" />
 
                 <div class="mb-3">
-                    <label class="form-label small fw-semibold text-dark mb-1">Email Address</label>
-                    <asp:TextBox ID="txtEmail" runat="server" CssClass="form-control" TextMode="Email" style="height: 44px;" />
-                    <asp:RequiredFieldValidator ID="rfvEmail" runat="server" ControlToValidate="txtEmail" Display="Dynamic" CssClass="text-danger small" ErrorMessage="Email is required." ValidationGroup="ProfileGroup" />
-                    <asp:RegularExpressionValidator ID="revEmail" runat="server" ControlToValidate="txtEmail" Display="Dynamic" CssClass="text-danger small" ErrorMessage="Invalid email address format." ValidationExpression="\w+([-+.']\w+)*@\w+([-.]\w+)*\.\w+([-.]\w+)*" ValidationGroup="ProfileGroup" />
+                    <label class="form-label small fw-semibold text-dark mb-1">Email Address <span class="text-danger">*</span></label>
+                    <asp:TextBox ID="txtEmail" runat="server" CssClass="form-control" TextMode="SingleLine" MaxLength="254" style="height: 44px;" />
+                    <asp:RequiredFieldValidator ID="rfvEmail" runat="server" ControlToValidate="txtEmail" Display="Dynamic" EnableClientScript="false" CssClass="text-danger small mt-1 d-block" ErrorMessage="Email address is required." ValidationGroup="ProfileGroup" />
+                    <asp:RegularExpressionValidator ID="revEmail" runat="server" ControlToValidate="txtEmail" Display="Dynamic" EnableClientScript="false" CssClass="text-danger small mt-1 d-block" ErrorMessage="Please enter a valid email address format (e.g. you@ripaldesign.studio)." ValidationExpression="^[^@\s]+@[^@\s]+\.[^@\s]+$" ValidationGroup="ProfileGroup" />
+                    <asp:CustomValidator ID="cvEmailUnique" runat="server" ControlToValidate="txtEmail" OnServerValidate="cvEmailUnique_ServerValidate" Display="Dynamic" EnableClientScript="false" CssClass="text-danger small mt-1 d-block" ErrorMessage="This email is already in use by another account." ValidationGroup="ProfileGroup" />
                 </div>
 
                 <div class="row g-3 mb-3">
                     <div class="col-md-6">
                         <label class="form-label small fw-semibold text-dark mb-1">Professional Title</label>
-                        <asp:TextBox ID="txtTitle" runat="server" CssClass="form-control" placeholder="e.g. Technical Co-Founder & CTO" style="height: 44px;" />
+                        <asp:TextBox ID="txtTitle" runat="server" CssClass="form-control" MaxLength="200" placeholder="e.g. Technical Co-Founder & CTO" style="height: 44px;" />
                     </div>
                     <div class="col-md-6">
                         <label class="form-label small fw-semibold text-dark mb-1">Company / Startup Name</label>
-                        <asp:TextBox ID="txtCompany" runat="server" CssClass="form-control" placeholder="Acme Corp" style="height: 44px;" />
+                        <asp:TextBox ID="txtCompany" runat="server" CssClass="form-control" MaxLength="200" placeholder="Acme Corp" style="height: 44px;" />
                     </div>
                 </div>
 
                 <div class="mb-3">
                     <label class="form-label small fw-semibold text-dark mb-1">Location / Base of Operations</label>
-                    <asp:TextBox ID="txtLocation" runat="server" CssClass="form-control" placeholder="City, Country (e.g. Mumbai, India)" style="height: 44px;" />
+                    <asp:TextBox ID="txtLocation" runat="server" CssClass="form-control" MaxLength="200" placeholder="City, Country (e.g. Mumbai, India)" style="height: 44px;" />
                 </div>
 
                 <div class="mb-4">
                     <label class="form-label small fw-semibold text-dark mb-1">Bio &amp; Summary</label>
-                    <asp:TextBox ID="txtBio" runat="server" CssClass="form-control" TextMode="MultiLine" Rows="3" placeholder="Tell other founders about your journey, interests, and background..." />
+                    <asp:TextBox ID="txtBio" runat="server" CssClass="form-control" TextMode="MultiLine" Rows="3" MaxLength="2000" placeholder="Tell other founders about your journey, interests, and background..." />
+                    <asp:CustomValidator ID="cvBioLength" runat="server" ControlToValidate="txtBio" OnServerValidate="cvBioLength_ServerValidate" Display="Dynamic" EnableClientScript="false" CssClass="text-danger small mt-1 d-block" ErrorMessage="Bio cannot exceed 2000 characters." ValidationGroup="ProfileGroup" />
                 </div>
 
                 <!-- Hidden controls kept for code-behind compatibility -->
@@ -186,9 +192,12 @@
                     </span>
                 </div>
 
+                <asp:ValidationSummary ID="vsFounderProfile" runat="server" ValidationGroup="FounderProfileGroup" CssClass="alert alert-danger py-2 small mb-3" HeaderText="Please fix the following matching profile errors:" DisplayMode="BulletList" ForeColor="" />
+
                 <div class="mb-3">
                     <label class="form-label small fw-semibold text-dark mb-1">Skills &amp; Tech Stack <span class="text-muted fw-normal">(Comma-separated)</span></label>
-                    <asp:TextBox ID="txtSkills" runat="server" CssClass="form-control" placeholder="e.g. React, Node.js, Python, System Architecture, AWS" style="height: 44px;" />
+                    <asp:TextBox ID="txtSkills" runat="server" CssClass="form-control" MaxLength="500" placeholder="e.g. React, Node.js, Python, System Architecture, AWS" style="height: 44px;" />
+                    <asp:CustomValidator ID="cvSkillsLength" runat="server" ControlToValidate="txtSkills" OnServerValidate="cvSkillsLength_ServerValidate" Display="Dynamic" EnableClientScript="false" CssClass="text-danger small mt-1 d-block" ErrorMessage="Skills cannot exceed 500 characters." ValidationGroup="FounderProfileGroup" />
                     <div class="text-muted small mt-1" style="font-size: 0.72rem;">These skills power the matchmaking engine on Find Co-Founders.</div>
                 </div>
 
@@ -201,25 +210,29 @@
                             <asp:ListItem Value="Side Hustle / Nights & Weekends" Text="Side Hustle / Nights & Weekends" />
                             <asp:ListItem Value="Advisory" Text="Advisory" />
                         </asp:DropDownList>
+                        <asp:CustomValidator ID="cvAvailability" runat="server" ControlToValidate="ddlAvailability" OnServerValidate="cvAvailability_ServerValidate" Display="Dynamic" EnableClientScript="false" CssClass="text-danger small mt-1 d-block" ErrorMessage="Please select a valid availability option." ValidationGroup="FounderProfileGroup" />
                     </div>
                     <div class="col-md-6">
                         <label class="form-label small fw-semibold text-dark mb-1">Industry Interests <span class="text-muted fw-normal">(Comma-separated)</span></label>
-                        <asp:TextBox ID="txtInterests" runat="server" CssClass="form-control" placeholder="e.g. AI/ML, SaaS, FinTech, HealthTech" style="height: 44px;" />
+                        <asp:TextBox ID="txtInterests" runat="server" CssClass="form-control" MaxLength="500" placeholder="e.g. AI/ML, SaaS, FinTech, HealthTech" style="height: 44px;" />
+                        <asp:CustomValidator ID="cvInterestsLength" runat="server" ControlToValidate="txtInterests" OnServerValidate="cvInterestsLength_ServerValidate" Display="Dynamic" EnableClientScript="false" CssClass="text-danger small mt-1 d-block" ErrorMessage="Industry interests cannot exceed 500 characters." ValidationGroup="FounderProfileGroup" />
                     </div>
                 </div>
 
                 <div class="mb-3">
                     <label class="form-label small fw-semibold text-dark mb-1">What I Can Offer <span class="text-muted fw-normal">(Separated by semicolons or newlines)</span></label>
-                    <asp:TextBox ID="txtCanOffer" runat="server" CssClass="form-control" TextMode="MultiLine" Rows="3" placeholder="e.g. Fullstack engineering from 0-to-1; Cloud infrastructure & DevOps; System architecture & design" />
+                    <asp:TextBox ID="txtCanOffer" runat="server" CssClass="form-control" TextMode="MultiLine" Rows="3" MaxLength="2000" placeholder="e.g. Fullstack engineering from 0-to-1; Cloud infrastructure & DevOps; System architecture & design" />
+                    <asp:CustomValidator ID="cvCanOfferLength" runat="server" ControlToValidate="txtCanOffer" OnServerValidate="cvCanOfferLength_ServerValidate" Display="Dynamic" EnableClientScript="false" CssClass="text-danger small mt-1 d-block" ErrorMessage="What I Can Offer cannot exceed 2000 characters." ValidationGroup="FounderProfileGroup" />
                 </div>
 
                 <div class="mb-4">
                     <label class="form-label small fw-semibold text-dark mb-1">What I'm Looking For in a Co-Founder</label>
-                    <asp:TextBox ID="txtLookingFor" runat="server" CssClass="form-control" TextMode="MultiLine" Rows="3" placeholder="e.g. Business/domain expert with strong B2B sales track record and customer discovery experience..." />
+                    <asp:TextBox ID="txtLookingFor" runat="server" CssClass="form-control" TextMode="MultiLine" Rows="3" MaxLength="2000" placeholder="e.g. Business/domain expert with strong B2B sales track record and customer discovery experience..." />
+                    <asp:CustomValidator ID="cvLookingForLength" runat="server" ControlToValidate="txtLookingFor" OnServerValidate="cvLookingForLength_ServerValidate" Display="Dynamic" EnableClientScript="false" CssClass="text-danger small mt-1 d-block" ErrorMessage="Looking For cannot exceed 2000 characters." ValidationGroup="FounderProfileGroup" />
                 </div>
 
                 <div class="d-flex justify-content-end">
-                    <asp:Button ID="btnSaveFounderProfile" runat="server" Text="Save Matching Preferences" CssClass="btn-fl-primary px-4" OnClick="btnSaveFounderProfile_Click" />
+                    <asp:Button ID="btnSaveFounderProfile" runat="server" Text="Save Matching Preferences" CssClass="btn-fl-primary px-4" ValidationGroup="FounderProfileGroup" OnClick="btnSaveFounderProfile_Click" />
                 </div>
             </div>
 
@@ -227,25 +240,28 @@
             <div class="fl-settings-card">
                 <h4 class="fw-bold text-dark mb-4" style="font-size: 1.25rem;">Change Password</h4>
 
+                <asp:ValidationSummary ID="vsPassword" runat="server" ValidationGroup="PasswordGroup" CssClass="alert alert-danger py-2 small mb-3" HeaderText="Please fix the following password errors:" DisplayMode="BulletList" ForeColor="" />
+
                 <div class="mb-3">
                     <label class="form-label small fw-semibold text-dark mb-1">Current Password</label>
-                    <asp:TextBox ID="txtCurrentPassword" runat="server" CssClass="form-control" TextMode="Password" style="height: 44px;" autocomplete="current-password" />
-                    <asp:RequiredFieldValidator ID="rfvCurrentPassword" runat="server" ControlToValidate="txtCurrentPassword" Display="Dynamic" CssClass="text-danger small" ErrorMessage="Current password is required." ValidationGroup="PasswordGroup" />
+                    <asp:TextBox ID="txtCurrentPassword" runat="server" CssClass="form-control" TextMode="Password" MaxLength="128" style="height: 44px;" autocomplete="current-password" />
+                    <asp:RequiredFieldValidator ID="rfvCurrentPassword" runat="server" ControlToValidate="txtCurrentPassword" Display="Dynamic" EnableClientScript="false" CssClass="text-danger small mt-1 d-block" ErrorMessage="Current password is required." ValidationGroup="PasswordGroup" />
                 </div>
 
                 <div class="row g-3 mb-4">
                     <div class="col-6">
                         <label class="form-label small fw-semibold text-dark mb-1">New Password</label>
-                        <asp:TextBox ID="txtNewPassword" runat="server" CssClass="form-control" TextMode="Password" style="height: 44px;" autocomplete="new-password" />
-                        <asp:RequiredFieldValidator ID="rfvNewPassword" runat="server" ControlToValidate="txtNewPassword" Display="Dynamic" CssClass="text-danger small" ErrorMessage="Must be at least 8 characters." ValidationGroup="PasswordGroup" />
-                        <asp:RegularExpressionValidator ID="revNewPassword" runat="server" ControlToValidate="txtNewPassword" ValidationExpression=".{8,}" Display="Dynamic" CssClass="text-danger small" ErrorMessage="Must be at least 8 characters." ValidationGroup="PasswordGroup" />
+                        <asp:TextBox ID="txtNewPassword" runat="server" CssClass="form-control" TextMode="Password" MaxLength="128" style="height: 44px;" autocomplete="new-password" />
+                        <asp:RequiredFieldValidator ID="rfvNewPassword" runat="server" ControlToValidate="txtNewPassword" Display="Dynamic" EnableClientScript="false" CssClass="text-danger small mt-1 d-block" ErrorMessage="New password is required." ValidationGroup="PasswordGroup" />
+                        <asp:RegularExpressionValidator ID="revNewPassword" runat="server" ControlToValidate="txtNewPassword" ValidationExpression="^.{8,128}$" Display="Dynamic" EnableClientScript="false" CssClass="text-danger small mt-1 d-block" ErrorMessage="Password must be between 8 and 128 characters." ValidationGroup="PasswordGroup" />
+                        <asp:CustomValidator ID="cvNewPasswordPolicy" runat="server" ControlToValidate="txtNewPassword" OnServerValidate="cvNewPasswordPolicy_ServerValidate" Display="Dynamic" EnableClientScript="false" CssClass="text-danger small mt-1 d-block" ErrorMessage="Password must contain at least one digit or special character." ValidationGroup="PasswordGroup" />
                     </div>
 
                     <div class="col-6">
                         <label class="form-label small fw-semibold text-dark mb-1">Confirm New Password</label>
-                        <asp:TextBox ID="txtConfirmPassword" runat="server" CssClass="form-control" TextMode="Password" style="height: 44px;" autocomplete="new-password" />
-                        <asp:RequiredFieldValidator ID="rfvConfirmPassword" runat="server" ControlToValidate="txtConfirmPassword" Display="Dynamic" CssClass="text-danger small" ErrorMessage="Please confirm new password." ValidationGroup="PasswordGroup" />
-                        <asp:CompareValidator ID="cvPasswords" runat="server" ControlToCompare="txtNewPassword" ControlToValidate="txtConfirmPassword" Display="Dynamic" CssClass="text-danger small" ErrorMessage="Passwords do not match." ValidationGroup="PasswordGroup" />
+                        <asp:TextBox ID="txtConfirmPassword" runat="server" CssClass="form-control" TextMode="Password" MaxLength="128" style="height: 44px;" autocomplete="new-password" />
+                        <asp:RequiredFieldValidator ID="rfvConfirmPassword" runat="server" ControlToValidate="txtConfirmPassword" Display="Dynamic" EnableClientScript="false" CssClass="text-danger small mt-1 d-block" ErrorMessage="Please confirm new password." ValidationGroup="PasswordGroup" />
+                        <asp:CompareValidator ID="cvPasswords" runat="server" ControlToCompare="txtNewPassword" ControlToValidate="txtConfirmPassword" Display="Dynamic" EnableClientScript="false" CssClass="text-danger small mt-1 d-block" ErrorMessage="Passwords do not match." ValidationGroup="PasswordGroup" />
                     </div>
                 </div>
 
@@ -264,7 +280,7 @@
                         <div class="fw-bold text-dark small" style="font-size: 0.9rem;">Deactivate Account</div>
                         <div class="text-muted small" style="font-size: 0.8rem;">Temporarily remove your data from FoundrLink discovery.</div>
                     </div>
-                    <asp:Button ID="btnDeactivate" runat="server" Text="Deactivate Account" CssClass="btn-fl-danger" OnClientClick="return confirm('Are you sure you want to deactivate your account?');" OnClick="btnDeactivate_Click" />
+                    <asp:Button ID="btnDeactivate" runat="server" Text="Deactivate Account" CssClass="btn-fl-danger" CausesValidation="false" OnClientClick="return confirm('Are you sure you want to deactivate your account?');" OnClick="btnDeactivate_Click" />
                 </div>
             </div>
         </div>
@@ -272,20 +288,4 @@
 </asp:Content>
 
 <asp:Content ID="Content3" ContentPlaceHolderID="ScriptsContent" runat="server">
-    <script>
-        function initNames() {
-            var full = document.getElementById('<%= txtFullName.ClientID %>').value || '';
-            var parts = full.trim().split(/\s+/);
-            if (parts.length > 0 && parts[0]) {
-                document.getElementById('txtFirstName').value = parts[0];
-                document.getElementById('txtLastName').value = parts.slice(1).join(' ');
-            }
-        }
-        function syncFullName() {
-            var fn = document.getElementById('txtFirstName').value.trim();
-            var ln = document.getElementById('txtLastName').value.trim();
-            document.getElementById('<%= txtFullName.ClientID %>').value = (fn + ' ' + ln).trim();
-        }
-        document.addEventListener('DOMContentLoaded', initNames);
-    </script>
 </asp:Content>

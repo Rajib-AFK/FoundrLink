@@ -98,13 +98,13 @@
                 <i class="bi bi-pencil"></i> Edit Profile
             </a>
             <asp:Panel ID="pnlVisitorActions" runat="server" Visible="false" CssClass="d-inline-flex align-items-center gap-2">
-                <asp:LinkButton ID="btnConnect" runat="server" CssClass="btn-fl-primary px-3 py-2 text-decoration-none" OnClick="btnConnect_Click">
+                <asp:LinkButton ID="btnConnect" runat="server" CssClass="btn-fl-primary px-3 py-2 text-decoration-none" CausesValidation="false" OnClick="btnConnect_Click">
                     <i class="bi bi-person-plus-fill me-1"></i> Connect
                 </asp:LinkButton>
-                <asp:LinkButton ID="btnMessage" runat="server" CssClass="btn-fl-outline px-3 py-2 text-decoration-none" OnClick="btnMessage_Click">
+                <asp:LinkButton ID="btnMessage" runat="server" CssClass="btn-fl-outline px-3 py-2 text-decoration-none" CausesValidation="false" OnClick="btnMessage_Click">
                     <i class="bi bi-chat-dots-fill me-1"></i> Message
                 </asp:LinkButton>
-                <asp:LinkButton ID="btnOpenReportProfile" runat="server" CssClass="btn btn-sm btn-outline-secondary px-2 py-2" OnClick="btnOpenReportProfile_Click" ToolTip="Report this founder profile">
+                <asp:LinkButton ID="btnOpenReportProfile" runat="server" CssClass="btn btn-sm btn-outline-secondary px-2 py-2" CausesValidation="false" OnClick="btnOpenReportProfile_Click" ToolTip="Report this founder profile">
                     <i class="bi bi-flag"></i>
                 </asp:LinkButton>
             </asp:Panel>
@@ -121,6 +121,7 @@
     <asp:Panel ID="pnlReportUser" runat="server" Visible="false" CssClass="card border-warning-subtle bg-light p-4 mb-4 rounded-3 shadow-sm">
         <h6 class="fw-bold text-dark mb-1"><i class="bi bi-flag-fill text-danger me-1"></i> Report this Founder Profile</h6>
         <p class="text-muted small mb-3">Help maintain platform integrity. Reports are strictly confidential and investigated by FoundrLink compliance officers.</p>
+        <asp:ValidationSummary ID="vsReportProfile" runat="server" ValidationGroup="vgReportProfile" CssClass="alert alert-danger py-2 small mb-3" HeaderText="Please fix the following errors:" DisplayMode="BulletList" ForeColor="" />
         <div class="row g-3 mb-3">
             <div class="col-md-5">
                 <label class="form-label small fw-semibold text-dark mb-1">Reason for Report <span class="text-danger">*</span></label>
@@ -131,15 +132,18 @@
                     <asp:ListItem Text="Harassment or Inappropriate Behavior" Value="Inappropriate Content" />
                     <asp:ListItem Text="Other Violation" Value="Other" />
                 </asp:DropDownList>
+                <asp:CustomValidator ID="cvReportUserCategory" runat="server" ControlToValidate="ddlReportUserCategory" OnServerValidate="cvReportUserCategory_ServerValidate" ErrorMessage="Please select a valid report reason." CssClass="text-danger small mt-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgReportProfile" />
             </div>
             <div class="col-12">
                 <label class="form-label small fw-semibold text-dark mb-1">Details &amp; Explanation <span class="text-danger">*</span></label>
                 <asp:TextBox ID="txtReportUserDetails" runat="server" TextMode="MultiLine" Rows="3" MaxLength="500" CssClass="form-control form-control-sm" placeholder="Please provide specific information describing why this account should be reviewed (max 500 characters)..." />
+                <asp:RequiredFieldValidator ID="rfvReportUserDetails" runat="server" ControlToValidate="txtReportUserDetails" ErrorMessage="Please provide an explanation describing the issue." CssClass="text-danger small mt-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgReportProfile" />
+                <asp:CustomValidator ID="cvReportUserDetails" runat="server" ControlToValidate="txtReportUserDetails" OnServerValidate="cvReportUserDetails_ServerValidate" ErrorMessage="Report explanation must be between 10 and 500 characters." CssClass="text-danger small mt-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgReportProfile" />
             </div>
         </div>
         <div class="d-flex gap-2">
-            <asp:Button ID="btnSubmitReportUser" runat="server" Text="Submit Report" CssClass="btn btn-sm btn-danger px-3" OnClick="btnSubmitReportUser_Click" />
-            <asp:Button ID="btnCancelReportUser" runat="server" Text="Cancel" CssClass="btn btn-sm btn-outline-secondary px-3" OnClick="btnCancelReportUser_Click" />
+            <asp:Button ID="btnSubmitReportUser" runat="server" Text="Submit Report" CssClass="btn btn-sm btn-danger px-3" ValidationGroup="vgReportProfile" OnClick="btnSubmitReportUser_Click" />
+            <asp:Button ID="btnCancelReportUser" runat="server" Text="Cancel" CssClass="btn btn-sm btn-outline-secondary px-3" CausesValidation="false" OnClick="btnCancelReportUser_Click" />
         </div>
     </asp:Panel>
 

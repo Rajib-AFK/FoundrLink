@@ -1,5 +1,6 @@
 using System;
 using System.Web.UI;
+using System.Web.UI.WebControls;
 using FoundrLink.Helpers;
 using FoundrLink.Services;
 using FoundrLink.Services.Interfaces;
@@ -8,6 +9,7 @@ namespace FoundrLink
 {
     public partial class Register : Page
     {
+        private static readonly string[] PermittedRegistrationRoles = { "Founder", "Investor", "Technical" };
         private readonly IValidationService _validationService;
         private readonly IUserService _userService;
 
@@ -34,8 +36,49 @@ namespace FoundrLink
             }
         }
 
+        protected void cvFullName_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            string trimmed = _validationService.SanitizeText(args.Value);
+            args.IsValid = !string.IsNullOrWhiteSpace(trimmed) && trimmed.Length >= 2 && trimmed.Length <= 200;
+        }
+
+        protected void cvEmailUnique_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            string email = (args.Value ?? string.Empty).Trim();
+            if (!_validationService.ValidateEmail(email, out _))
+            {
+                args.IsValid = true; // Handled by revEmail
+                return;
+            }
+            args.IsValid = !_userService.EmailExists(email);
+        }
+
+        protected void cvRole_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            string role = (args.Value ?? string.Empty).Trim();
+            args.IsValid = Array.Exists(PermittedRegistrationRoles, r => string.Equals(r, role, StringComparison.Ordinal));
+        }
+
+        protected void cvPasswordPolicy_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            string password = args.Value ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(password) || password.Length < 8 || password.Length > 128)
+            {
+                args.IsValid = true; // Length and required checks handled by rfvPassword and revPassword
+                return;
+            }
+            if (!_validationService.ValidatePassword(password, out string errorMsg))
+            {
+                cvPasswordPolicy.ErrorMessage = errorMsg;
+                args.IsValid = false;
+                return;
+            }
+            args.IsValid = true;
+        }
+
         protected void btnRegister_Click(object sender, EventArgs e)
         {
+            Page.Validate("vgRegister");
             if (!Page.IsValid) return;
 
             string fullName = _validationService.SanitizeText(txtFullName.Text);

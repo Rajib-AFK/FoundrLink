@@ -20,16 +20,22 @@ namespace FoundrLink.Admin
         protected global::System.Web.UI.WebControls.Literal litPaginationInfo;
         protected global::System.Web.UI.WebControls.LinkButton btnPrevPage;
         protected global::System.Web.UI.WebControls.LinkButton btnNextPage;
+        protected global::System.Web.UI.WebControls.ValidationSummary vsCreateUser;
         protected global::System.Web.UI.WebControls.TextBox txtNewFullName;
         protected global::System.Web.UI.WebControls.RequiredFieldValidator rfvNewFullName;
+        protected global::System.Web.UI.WebControls.CustomValidator cvNewFullName;
         protected global::System.Web.UI.WebControls.TextBox txtNewEmail;
         protected global::System.Web.UI.WebControls.RequiredFieldValidator rfvNewEmail;
         protected global::System.Web.UI.WebControls.RegularExpressionValidator revNewEmail;
+        protected global::System.Web.UI.WebControls.CustomValidator cvNewEmailUnique;
         protected global::System.Web.UI.WebControls.TextBox txtNewPassword;
         protected global::System.Web.UI.WebControls.RequiredFieldValidator rfvNewPassword;
         protected global::System.Web.UI.WebControls.RegularExpressionValidator revNewPassword;
+        protected global::System.Web.UI.WebControls.CustomValidator cvNewPasswordPolicy;
         protected global::System.Web.UI.WebControls.DropDownList ddlNewRole;
+        protected global::System.Web.UI.WebControls.CustomValidator cvNewRole;
         protected global::System.Web.UI.WebControls.DropDownList ddlNewVerified;
+        protected global::System.Web.UI.WebControls.CustomValidator cvNewVerified;
         protected global::System.Web.UI.WebControls.Button btnCreateUser;
     }
 }

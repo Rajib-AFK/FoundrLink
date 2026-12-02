@@ -70,7 +70,7 @@
                 <label class="form-label text-dark fw-bold small mb-1" style="font-size:0.8rem;">Search Users</label>
                 <div class="input-group">
                     <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
-                    <asp:TextBox ID="txtSearch" runat="server" CssClass="form-control border-start-0 ps-0" placeholder="Search by name or email..." />
+                    <asp:TextBox ID="txtSearch" runat="server" CssClass="form-control border-start-0 ps-0" MaxLength="150" placeholder="Search by name or email..." />
                 </div>
             </div>
             <div class="col-md-3">
@@ -94,8 +94,8 @@
                 </asp:DropDownList>
             </div>
             <div class="col-md-2 d-flex gap-2">
-                <asp:Button ID="btnReset" runat="server" Text="Clear" CssClass="btn btn-outline-secondary rounded-3 px-3 py-2 small shadow-none flex-grow-1" OnClick="btnReset_Click" />
-                <asp:Button ID="btnFilter" runat="server" Text="Search" CssClass="btn text-white fw-semibold rounded-3 px-3 py-2 small shadow-none flex-grow-1" style="background:#0F172A;" OnClick="btnFilter_Click" />
+                <asp:Button ID="btnReset" runat="server" Text="Clear" CssClass="btn btn-outline-secondary rounded-3 px-3 py-2 small shadow-none flex-grow-1" CausesValidation="false" OnClick="btnReset_Click" />
+                <asp:Button ID="btnFilter" runat="server" Text="Search" CssClass="btn text-white fw-semibold rounded-3 px-3 py-2 small shadow-none flex-grow-1" style="background:#0F172A;" CausesValidation="false" OnClick="btnFilter_Click" />
             </div>
         </div>
     </div>
@@ -130,7 +130,7 @@
                             <%#: Eval("Email") %>
                         </td>
                         <td class="fl-admin-td text-dark small">
-                            <asp:DropDownList ID="ddlRoleChange" runat="server" AutoPostBack="true" OnSelectedIndexChanged="ddlRoleChange_SelectedIndexChanged" CssClass="form-select form-select-sm d-inline-block rounded-3" style="width: 140px; min-width: 140px; font-size: 0.82rem; padding: 0.35rem 2rem 0.35rem 0.75rem; line-height: 1.4; height: auto;">
+                            <asp:DropDownList ID="ddlRoleChange" runat="server" CausesValidation="false" AutoPostBack="true" OnSelectedIndexChanged="ddlRoleChange_SelectedIndexChanged" CssClass="form-select form-select-sm d-inline-block rounded-3" style="width: 140px; min-width: 140px; font-size: 0.82rem; padding: 0.35rem 2rem 0.35rem 0.75rem; line-height: 1.4; height: auto;">
                                 <asp:ListItem Text="Founder" Value="Founder" />
                                 <asp:ListItem Text="Co-Founder" Value="Co-Founder" />
                                 <asp:ListItem Text="Investor" Value="Investor" />
@@ -149,10 +149,10 @@
                             </span>
                         </td>
                         <td class="fl-admin-td text-end pe-4">
-                            <asp:LinkButton ID="btnToggleVerify" runat="server" CommandName="ToggleVerify" CommandArgument='<%# Eval("UserId") %>' CssClass="btn btn-sm btn-link text-muted p-1" title="Toggle Verification">
+                            <asp:LinkButton ID="btnToggleVerify" runat="server" CommandName="ToggleVerify" CommandArgument='<%# Eval("UserId") %>' CausesValidation="false" CssClass="btn btn-sm btn-link text-muted p-1" title="Toggle Verification">
                                 <i class="bi bi-shield-check"></i>
                             </asp:LinkButton>
-                            <asp:LinkButton ID="btnToggleStatus" runat="server" CommandName="ToggleStatus" CommandArgument='<%# Eval("UserId") %>' CssClass="btn btn-sm btn-link text-muted p-1" title="Toggle Active / Inactive" OnClientClick="return confirm('Are you sure you want to change this user active status?');">
+                            <asp:LinkButton ID="btnToggleStatus" runat="server" CommandName="ToggleStatus" CommandArgument='<%# Eval("UserId") %>' CausesValidation="false" CssClass="btn btn-sm btn-link text-muted p-1" title="Toggle Active / Inactive" OnClientClick="return confirm('Are you sure you want to change this user active status?');">
                                 <i class="bi bi-arrow-repeat"></i>
                             </asp:LinkButton>
                         </td>
@@ -174,10 +174,10 @@
         <div class="d-flex justify-content-between align-items-center p-3 px-4 bg-white border-top flex-wrap gap-2">
             <asp:Literal ID="litPaginationInfo" runat="server" Text="Showing 0 entries" />
             <div class="d-flex align-items-center gap-1">
-                <asp:LinkButton ID="btnPrevPage" runat="server" CssClass="fl-page-btn-dark" OnClick="btnPrevPage_Click" ToolTip="Previous Page">
+                <asp:LinkButton ID="btnPrevPage" runat="server" CssClass="fl-page-btn-dark" CausesValidation="false" OnClick="btnPrevPage_Click" ToolTip="Previous Page">
                     <i class="bi bi-chevron-left"></i>
                 </asp:LinkButton>
-                <asp:LinkButton ID="btnNextPage" runat="server" CssClass="fl-page-btn-dark" OnClick="btnNextPage_Click" ToolTip="Next Page">
+                <asp:LinkButton ID="btnNextPage" runat="server" CssClass="fl-page-btn-dark" CausesValidation="false" OnClick="btnNextPage_Click" ToolTip="Next Page">
                     <i class="bi bi-chevron-right"></i>
                 </asp:LinkButton>
             </div>
@@ -193,22 +193,26 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
+                    <asp:ValidationSummary ID="vsCreateUser" runat="server" ValidationGroup="CreateUserGroup" CssClass="alert alert-danger py-2 small mb-3" HeaderText="Please fix the following errors:" DisplayMode="BulletList" ForeColor="" />
                     <div class="mb-3">
                         <label class="form-label small fw-semibold">Full Name <span class="text-danger">*</span></label>
-                        <asp:TextBox ID="txtNewFullName" runat="server" CssClass="form-control rounded-3" placeholder="Jane Doe" />
-                        <asp:RequiredFieldValidator ID="rfvNewFullName" runat="server" ControlToValidate="txtNewFullName" ErrorMessage="Full Name is required." Display="Dynamic" CssClass="text-danger small mt-1 d-block" ValidationGroup="CreateUserGroup" />
+                        <asp:TextBox ID="txtNewFullName" runat="server" CssClass="form-control rounded-3" MaxLength="200" placeholder="Jane Doe" />
+                        <asp:RequiredFieldValidator ID="rfvNewFullName" runat="server" ControlToValidate="txtNewFullName" ErrorMessage="Full Name is required." Display="Dynamic" EnableClientScript="false" CssClass="text-danger small mt-1 d-block" ValidationGroup="CreateUserGroup" />
+                        <asp:CustomValidator ID="cvNewFullName" runat="server" ControlToValidate="txtNewFullName" OnServerValidate="cvNewFullName_ServerValidate" ErrorMessage="Full Name must be between 2 and 200 characters." Display="Dynamic" EnableClientScript="false" CssClass="text-danger small mt-1 d-block" ValidationGroup="CreateUserGroup" />
                     </div>
                     <div class="mb-3">
                         <label class="form-label small fw-semibold">Email Address <span class="text-danger">*</span></label>
-                        <asp:TextBox ID="txtNewEmail" runat="server" CssClass="form-control rounded-3" TextMode="Email" placeholder="jane@ripaldesign.studio" />
-                        <asp:RequiredFieldValidator ID="rfvNewEmail" runat="server" ControlToValidate="txtNewEmail" ErrorMessage="Email is required." Display="Dynamic" CssClass="text-danger small mt-1 d-block" ValidationGroup="CreateUserGroup" />
-                        <asp:RegularExpressionValidator ID="revNewEmail" runat="server" ControlToValidate="txtNewEmail" ErrorMessage="Valid email address is required." Display="Dynamic" CssClass="text-danger small mt-1 d-block" ValidationExpression="^[^@\s]+@[^@\s]+\.[^@\s]+$" ValidationGroup="CreateUserGroup" />
+                        <asp:TextBox ID="txtNewEmail" runat="server" CssClass="form-control rounded-3" TextMode="SingleLine" MaxLength="254" placeholder="jane@ripaldesign.studio" />
+                        <asp:RequiredFieldValidator ID="rfvNewEmail" runat="server" ControlToValidate="txtNewEmail" ErrorMessage="Email address is required." Display="Dynamic" EnableClientScript="false" CssClass="text-danger small mt-1 d-block" ValidationGroup="CreateUserGroup" />
+                        <asp:RegularExpressionValidator ID="revNewEmail" runat="server" ControlToValidate="txtNewEmail" ErrorMessage="Please enter a valid email address format (e.g. jane@ripaldesign.studio)." Display="Dynamic" EnableClientScript="false" CssClass="text-danger small mt-1 d-block" ValidationExpression="^[^@\s]+@[^@\s]+\.[^@\s]+$" ValidationGroup="CreateUserGroup" />
+                        <asp:CustomValidator ID="cvNewEmailUnique" runat="server" ControlToValidate="txtNewEmail" OnServerValidate="cvNewEmailUnique_ServerValidate" ErrorMessage="A user with this email address already exists." Display="Dynamic" EnableClientScript="false" CssClass="text-danger small mt-1 d-block" ValidationGroup="CreateUserGroup" />
                     </div>
                     <div class="mb-3">
                         <label class="form-label small fw-semibold">Temporary Password <span class="text-danger">*</span></label>
-                        <asp:TextBox ID="txtNewPassword" runat="server" CssClass="form-control rounded-3" Text="Password123" />
-                        <asp:RequiredFieldValidator ID="rfvNewPassword" runat="server" ControlToValidate="txtNewPassword" ErrorMessage="Password is required." Display="Dynamic" CssClass="text-danger small mt-1 d-block" ValidationGroup="CreateUserGroup" />
-                        <asp:RegularExpressionValidator ID="revNewPassword" runat="server" ControlToValidate="txtNewPassword" ErrorMessage="Password must be at least 8 characters." Display="Dynamic" CssClass="text-danger small mt-1 d-block" ValidationExpression="^.{8,}$" ValidationGroup="CreateUserGroup" />
+                        <asp:TextBox ID="txtNewPassword" runat="server" CssClass="form-control rounded-3" MaxLength="128" Text="Password123" />
+                        <asp:RequiredFieldValidator ID="rfvNewPassword" runat="server" ControlToValidate="txtNewPassword" ErrorMessage="Password is required." Display="Dynamic" EnableClientScript="false" CssClass="text-danger small mt-1 d-block" ValidationGroup="CreateUserGroup" />
+                        <asp:RegularExpressionValidator ID="revNewPassword" runat="server" ControlToValidate="txtNewPassword" ErrorMessage="Password must be between 8 and 128 characters." Display="Dynamic" EnableClientScript="false" CssClass="text-danger small mt-1 d-block" ValidationExpression="^.{8,128}$" ValidationGroup="CreateUserGroup" />
+                        <asp:CustomValidator ID="cvNewPasswordPolicy" runat="server" ControlToValidate="txtNewPassword" OnServerValidate="cvNewPasswordPolicy_ServerValidate" ErrorMessage="Password must contain at least one digit or special character." Display="Dynamic" EnableClientScript="false" CssClass="text-danger small mt-1 d-block" ValidationGroup="CreateUserGroup" />
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-6">
@@ -220,6 +224,7 @@
                                 <asp:ListItem Text="Advisor" Value="Advisor" />
                                 <asp:ListItem Text="Admin" Value="Admin" />
                             </asp:DropDownList>
+                            <asp:CustomValidator ID="cvNewRole" runat="server" ControlToValidate="ddlNewRole" OnServerValidate="cvNewRole_ServerValidate" ErrorMessage="Please select a valid user role." Display="Dynamic" EnableClientScript="false" CssClass="text-danger small mt-1 d-block" ValidationGroup="CreateUserGroup" />
                         </div>
                         <div class="col-6">
                             <label class="form-label small fw-semibold">Verified</label>
@@ -227,6 +232,7 @@
                                 <asp:ListItem Text="Yes (Verified)" Value="1" />
                                 <asp:ListItem Text="No" Value="0" />
                             </asp:DropDownList>
+                            <asp:CustomValidator ID="cvNewVerified" runat="server" ControlToValidate="ddlNewVerified" OnServerValidate="cvNewVerified_ServerValidate" ErrorMessage="Please select a valid verification status." Display="Dynamic" EnableClientScript="false" CssClass="text-danger small mt-1 d-block" ValidationGroup="CreateUserGroup" />
                         </div>
                     </div>
                 </div>

@@ -8,6 +8,7 @@ namespace FoundrLink
         protected global::System.Web.UI.WebControls.Panel pnlDevResetLink;
         protected global::System.Web.UI.WebControls.HyperLink lnkDevReset;
         protected global::System.Web.UI.WebControls.Panel pnlForm;
+        protected global::System.Web.UI.WebControls.ValidationSummary vsForgot;
         protected global::System.Web.UI.WebControls.TextBox txtEmail;
         protected global::System.Web.UI.WebControls.RequiredFieldValidator rfvEmail;
         protected global::System.Web.UI.WebControls.RegularExpressionValidator revEmail;

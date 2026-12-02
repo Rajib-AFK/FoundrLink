@@ -96,7 +96,7 @@
                             </div>
                         </div>
                     </a>
-                    <asp:LinkButton ID="btnSidebarLogout" runat="server" CssClass="text-secondary p-1" OnClick="btnSidebarLogout_Click" ToolTip="Log out">
+                    <asp:LinkButton ID="btnSidebarLogout" runat="server" CssClass="text-secondary p-1" CausesValidation="false" OnClick="btnSidebarLogout_Click" ToolTip="Log out">
                         <i class="bi bi-box-arrow-right"></i>
                     </asp:LinkButton>
                 </div>
@@ -116,7 +116,7 @@
                     </button>
                     <div class="fl-search-box">
                         <i class="bi bi-search"></i>
-                        <asp:TextBox ID="txtSearch" runat="server" placeholder="Search platform..." OnTextChanged="txtSearch_TextChanged" AutoPostBack="true" />
+                        <asp:TextBox ID="txtSearch" runat="server" placeholder="Search platform..." CausesValidation="false" MaxLength="150" OnTextChanged="txtSearch_TextChanged" AutoPostBack="true" />
                     </div>
                 </div>
 

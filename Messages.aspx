@@ -124,7 +124,7 @@
                 <h4 class="fw-bold mb-3 text-dark" style="font-size: 1.4rem; letter-spacing: -0.02em;">Messages</h4>
                 <div class="input-group">
                     <span class="input-group-text bg-white border-end-0 text-muted" style="border-color: #E2E8F0;"><i class="bi bi-search"></i></span>
-                    <asp:TextBox ID="txtSearchThreads" runat="server" CssClass="form-control border-start-0 ps-0" placeholder="Search conversations..." AutoPostBack="true" OnTextChanged="txtSearchThreads_TextChanged" style="border-color: #E2E8F0; height: 40px; font-size: 0.85rem;" />
+                    <asp:TextBox ID="txtSearchThreads" runat="server" CssClass="form-control border-start-0 ps-0" placeholder="Search conversations..." CausesValidation="false" MaxLength="100" AutoPostBack="true" OnTextChanged="txtSearchThreads_TextChanged" style="border-color: #E2E8F0; height: 40px; font-size: 0.85rem;" />
                 </div>
             </div>
 
@@ -204,11 +204,13 @@
                     <button type="button" class="btn text-secondary p-0" title="Attach file" style="border:none; background:transparent;">
                         <i class="bi bi-paperclip fs-5" style="color: #64748B;"></i>
                     </button>
-                    <asp:TextBox ID="txtMessageInput" runat="server" placeholder="Type a message..." AutoCompleteType="None" />
-                    <asp:LinkButton ID="btnSend" runat="server" CssClass="fl-send-btn" OnClick="btnSend_Click">
+                    <asp:TextBox ID="txtMessageInput" runat="server" placeholder="Type a message..." MaxLength="2000" AutoCompleteType="None" />
+                    <asp:LinkButton ID="btnSend" runat="server" CssClass="fl-send-btn" ValidationGroup="vgSendMessage" OnClick="btnSend_Click">
                         <i class="bi bi-send-fill" style="font-size: 0.85rem;"></i>
                     </asp:LinkButton>
                 </div>
+                <asp:RequiredFieldValidator ID="rfvMessageInput" runat="server" ControlToValidate="txtMessageInput" ErrorMessage="Please enter a message before sending." CssClass="text-danger small mb-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgSendMessage" />
+                <asp:CustomValidator ID="cvMessageInput" runat="server" ControlToValidate="txtMessageInput" OnServerValidate="cvMessageInput_ServerValidate" ErrorMessage="Message must be between 1 and 2000 characters." CssClass="text-danger small mb-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgSendMessage" />
                 <div class="text-center text-muted" style="font-size: 0.7rem;">
                     Press Enter to send, Shift+Enter for new line
                 </div>

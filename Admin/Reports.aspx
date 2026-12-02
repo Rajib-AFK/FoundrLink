@@ -71,22 +71,22 @@
             </div>
             <div class="d-flex align-items-center flex-wrap gap-2">
                 <div class="input-group input-group-sm" style="max-width: 240px;">
-                    <asp:TextBox ID="txtSearch" runat="server" CssClass="form-control rounded-start-3 shadow-none" placeholder="Search reports..." />
-                    <asp:Button ID="btnFilter" runat="server" Text="Search" CssClass="btn btn-dark btn-sm rounded-end-3" OnClick="btnFilter_Click" />
+                    <asp:TextBox ID="txtSearch" runat="server" CssClass="form-control rounded-start-3 shadow-none" MaxLength="150" placeholder="Search reports..." />
+                    <asp:Button ID="btnFilter" runat="server" Text="Search" CssClass="btn btn-dark btn-sm rounded-end-3" CausesValidation="false" OnClick="btnFilter_Click" />
                 </div>
-                <asp:DropDownList ID="ddlStatusFilter" runat="server" CssClass="form-select form-select-sm rounded-3 shadow-none text-muted" AutoPostBack="true" OnSelectedIndexChanged="btnFilter_Click" style="width: auto; min-width: 130px; font-size: 0.82rem;">
+                <asp:DropDownList ID="ddlStatusFilter" runat="server" CssClass="form-select form-select-sm rounded-3 shadow-none text-muted" CausesValidation="false" AutoPostBack="true" OnSelectedIndexChanged="btnFilter_Click" style="width: auto; min-width: 130px; font-size: 0.82rem;">
                     <asp:ListItem Text="All Statuses" Value="" />
                     <asp:ListItem Text="Pending" Value="Pending" />
                     <asp:ListItem Text="Resolved" Value="Resolved" />
                     <asp:ListItem Text="Dismissed" Value="Dismissed" />
                 </asp:DropDownList>
-                <asp:DropDownList ID="ddlPriorityFilter" runat="server" CssClass="form-select form-select-sm rounded-3 shadow-none text-muted" AutoPostBack="true" OnSelectedIndexChanged="btnFilter_Click" style="width: auto; min-width: 120px; font-size: 0.82rem;">
+                <asp:DropDownList ID="ddlPriorityFilter" runat="server" CssClass="form-select form-select-sm rounded-3 shadow-none text-muted" CausesValidation="false" AutoPostBack="true" OnSelectedIndexChanged="btnFilter_Click" style="width: auto; min-width: 120px; font-size: 0.82rem;">
                     <asp:ListItem Text="All Priorities" Value="" />
                     <asp:ListItem Text="Urgent" Value="Urgent" />
                     <asp:ListItem Text="High" Value="High" />
                     <asp:ListItem Text="Normal" Value="Normal" />
                 </asp:DropDownList>
-                <asp:Button ID="btnReset" runat="server" Text="Reset" CssClass="btn btn-sm btn-outline-secondary rounded-3" OnClick="btnReset_Click" />
+                <asp:Button ID="btnReset" runat="server" Text="Reset" CssClass="btn btn-sm btn-outline-secondary rounded-3" CausesValidation="false" OnClick="btnReset_Click" />
             </div>
         </div>
 
@@ -138,13 +138,13 @@
                         </td>
                         <td class="fl-admin-td text-end pe-4">
                             <div class="d-flex align-items-center justify-content-end gap-1">
-                                <asp:LinkButton ID="btnResolve" runat="server" CommandName="Resolve" CommandArgument='<%# Eval("ReportId") %>' CssClass="btn btn-sm bg-white rounded-3 px-2 py-1 fw-semibold small shadow-none" style="border: 1px solid #00A884; color: #00A884; font-size: 0.78rem;" title="Mark as Resolved" Visible='<%# Eval("Status") != null && Eval("Status").ToString() == "Pending" %>'>
+                                <asp:LinkButton ID="btnResolve" runat="server" CommandName="Resolve" CommandArgument='<%# Eval("ReportId") %>' CausesValidation="false" CssClass="btn btn-sm bg-white rounded-3 px-2 py-1 fw-semibold small shadow-none" style="border: 1px solid #00A884; color: #00A884; font-size: 0.78rem;" title="Mark as Resolved" Visible='<%# Eval("Status") != null && Eval("Status").ToString() == "Pending" %>'>
                                     <i class="bi bi-check-lg"></i> Resolve
                                 </asp:LinkButton>
-                                <asp:LinkButton ID="btnDismiss" runat="server" CommandName="Dismiss" CommandArgument='<%# Eval("ReportId") %>' CssClass="btn btn-sm bg-white rounded-3 px-2 py-1 fw-semibold small shadow-none" style="border: 1px solid #94A3B8; color: #64748B; font-size: 0.78rem;" title="Dismiss Report" Visible='<%# Eval("Status") != null && Eval("Status").ToString() == "Pending" %>'>
+                                <asp:LinkButton ID="btnDismiss" runat="server" CommandName="Dismiss" CommandArgument='<%# Eval("ReportId") %>' CausesValidation="false" CssClass="btn btn-sm bg-white rounded-3 px-2 py-1 fw-semibold small shadow-none" style="border: 1px solid #94A3B8; color: #64748B; font-size: 0.78rem;" title="Dismiss Report" Visible='<%# Eval("Status") != null && Eval("Status").ToString() == "Pending" %>'>
                                     <i class="bi bi-x-lg"></i> Dismiss
                                 </asp:LinkButton>
-                                <asp:LinkButton ID="btnReopen" runat="server" CommandName="Reopen" CommandArgument='<%# Eval("ReportId") %>' CssClass="btn btn-sm btn-outline-warning rounded-3 px-2 py-1 fw-semibold small shadow-none" style="font-size: 0.78rem;" title="Reopen Report" Visible='<%# Eval("Status") != null && Eval("Status").ToString() != "Pending" %>'>
+                                <asp:LinkButton ID="btnReopen" runat="server" CommandName="Reopen" CommandArgument='<%# Eval("ReportId") %>' CausesValidation="false" CssClass="btn btn-sm btn-outline-warning rounded-3 px-2 py-1 fw-semibold small shadow-none" style="font-size: 0.78rem;" title="Reopen Report" Visible='<%# Eval("Status") != null && Eval("Status").ToString() != "Pending" %>'>
                                     <i class="bi bi-arrow-counterclockwise"></i> Reopen
                                 </asp:LinkButton>
                             </div>
@@ -167,10 +167,10 @@
         <div class="d-flex justify-content-between align-items-center p-3 px-4 bg-white border-top flex-wrap gap-2">
             <asp:Literal ID="litPaginationInfo" runat="server" Text="Showing 0 entries" />
             <div class="d-flex align-items-center gap-1">
-                <asp:LinkButton ID="btnPrevPage" runat="server" CssClass="fl-page-btn" OnClick="btnPrevPage_Click" ToolTip="Previous Page">
+                <asp:LinkButton ID="btnPrevPage" runat="server" CssClass="fl-page-btn" CausesValidation="false" OnClick="btnPrevPage_Click" ToolTip="Previous Page">
                     <i class="bi bi-chevron-left"></i>
                 </asp:LinkButton>
-                <asp:LinkButton ID="btnNextPage" runat="server" CssClass="fl-page-btn" OnClick="btnNextPage_Click" ToolTip="Next Page">
+                <asp:LinkButton ID="btnNextPage" runat="server" CssClass="fl-page-btn" CausesValidation="false" OnClick="btnNextPage_Click" ToolTip="Next Page">
                     <i class="bi bi-chevron-right"></i>
                 </asp:LinkButton>
             </div>

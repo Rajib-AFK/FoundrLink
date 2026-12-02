@@ -26,8 +26,12 @@ namespace FoundrLink
         protected global::System.Web.UI.WebControls.Literal litMetaCommitment;
         protected global::System.Web.UI.WebControls.LinkButton btnOpenReport;
         protected global::System.Web.UI.WebControls.Panel pnlReportStartup;
+        protected global::System.Web.UI.WebControls.ValidationSummary vsReportStartup;
         protected global::System.Web.UI.WebControls.DropDownList ddlReportCategory;
+        protected global::System.Web.UI.WebControls.CustomValidator cvReportCategory;
         protected global::System.Web.UI.WebControls.TextBox txtReportDetails;
+        protected global::System.Web.UI.WebControls.RequiredFieldValidator rfvReportDetails;
+        protected global::System.Web.UI.WebControls.CustomValidator cvReportDetails;
         protected global::System.Web.UI.WebControls.Button btnSubmitReport;
         protected global::System.Web.UI.WebControls.Button btnCancelReport;
     }

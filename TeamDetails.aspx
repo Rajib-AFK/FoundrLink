@@ -78,7 +78,7 @@
             </div>
 
             <div class="d-flex align-items-center gap-2">
-                <asp:Button ID="btnMessageTeam" runat="server" Text="Message Team" CssClass="btn-fl-outline" OnClick="btnMessageTeam_Click" />
+                <asp:Button ID="btnMessageTeam" runat="server" Text="Message Team" CssClass="btn-fl-outline" CausesValidation="false" OnClick="btnMessageTeam_Click" />
                 <a id="lnkManageTeam" runat="server" href="#" class="btn-fl-dark">
                     <i class="bi bi-gear me-1"></i> Manage Team
                 </a>

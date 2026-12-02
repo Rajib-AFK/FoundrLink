@@ -17,5 +17,7 @@ namespace FoundrLink
         protected global::System.Web.UI.WebControls.Repeater rptMessages;
         protected global::System.Web.UI.WebControls.TextBox txtMessageInput;
         protected global::System.Web.UI.WebControls.LinkButton btnSend;
+        protected global::System.Web.UI.WebControls.RequiredFieldValidator rfvMessageInput;
+        protected global::System.Web.UI.WebControls.CustomValidator cvMessageInput;
     }
 }

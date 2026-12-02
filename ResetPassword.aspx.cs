@@ -1,12 +1,16 @@
 using System;
 using System.Data;
 using System.Web.UI;
+using System.Web.UI.WebControls;
 using FoundrLink.Helpers;
+using FoundrLink.Services;
+using FoundrLink.Services.Interfaces;
 
 namespace FoundrLink
 {
     public partial class ResetPassword : Page
     {
+        private readonly IValidationService _validationService = new ValidationService();
         private string TokenParam => Request.QueryString["token"]?.Trim();
 
         protected void Page_Load(object sender, EventArgs e)
@@ -86,8 +90,26 @@ namespace FoundrLink
             pnlSuccess.Visible = false;
         }
 
+        protected void cvPasswordPolicy_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            string password = args.Value ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(password) || password.Length < 8 || password.Length > 128)
+            {
+                args.IsValid = true; // Length and required checks handled by rfvNewPassword and revNewPassword
+                return;
+            }
+            if (!_validationService.ValidatePassword(password, out string errorMsg))
+            {
+                cvPasswordPolicy.ErrorMessage = errorMsg;
+                args.IsValid = false;
+                return;
+            }
+            args.IsValid = true;
+        }
+
         protected void btnResetPassword_Click(object sender, EventArgs e)
         {
+            Page.Validate("vgReset");
             if (!Page.IsValid) return;
 
             if (!ValidateResetToken(out int tokenId, out int userId))
@@ -96,9 +118,9 @@ namespace FoundrLink
             }
 
             string newPassword = txtNewPassword.Text;
-            if (string.IsNullOrEmpty(newPassword) || newPassword.Length < 8)
+            if (!_validationService.ValidatePassword(newPassword, out string passwordErr))
             {
-                ShowTokenError("The password must be at least 8 characters long.");
+                ShowTokenError(passwordErr);
                 return;
             }
 

@@ -3,11 +3,15 @@ using System.Configuration;
 using System.Data;
 using System.Web.UI;
 using FoundrLink.Helpers;
+using FoundrLink.Services;
+using FoundrLink.Services.Interfaces;
 
 namespace FoundrLink
 {
     public partial class ForgotPassword : Page
     {
+        private readonly IValidationService _validationService = new ValidationService();
+
         protected void Page_Load(object sender, EventArgs e)
         {
             if (!IsPostBack)
@@ -19,10 +23,17 @@ namespace FoundrLink
 
         protected void btnSubmit_Click(object sender, EventArgs e)
         {
+            Page.Validate("vgForgot");
             if (!Page.IsValid) return;
 
             string email = txtEmail.Text.Trim();
-            if (string.IsNullOrEmpty(email)) return;
+            if (!_validationService.ValidateEmail(email, out string emailErr))
+            {
+                litNoticeMessage.Text = Server.HtmlEncode(emailErr);
+                pnlNotice.CssClass = "alert alert-danger py-3 small mb-4";
+                pnlNotice.Visible = true;
+                return;
+            }
 
             try
             {

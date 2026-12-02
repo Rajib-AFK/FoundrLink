@@ -89,11 +89,11 @@
             <div class="col">
                 <div class="fl-search-input-wrapper">
                     <i class="bi bi-search"></i>
-                    <asp:TextBox ID="txtSearch" runat="server" CssClass="form-control" placeholder="Search startups, industries, skills, founders or locations..." />
+                    <asp:TextBox ID="txtSearch" runat="server" CssClass="form-control" MaxLength="150" placeholder="Search startups, industries, skills, founders or locations..." />
                 </div>
             </div>
             <div class="col-auto">
-                <asp:LinkButton ID="btnSearch" runat="server" CssClass="btn-fl-dark d-flex align-items-center gap-2" style="height: 44px; padding: 0 20px;" OnClick="btnApply_Click">
+                <asp:LinkButton ID="btnSearch" runat="server" CssClass="btn-fl-dark d-flex align-items-center gap-2" CausesValidation="false" style="height: 44px; padding: 0 20px;" OnClick="btnApply_Click">
                     <i class="bi bi-search"></i>
                     <span class="d-none d-sm-inline">Search</span>
                 </asp:LinkButton>
@@ -154,8 +154,8 @@
                 <asp:Literal ID="litActiveFilterSummary" runat="server" />
             </div>
             <div class="d-flex gap-2">
-                <asp:Button ID="btnClear" runat="server" Text="Clear Filters" CssClass="btn-fl-outline" OnClick="btnClear_Click" />
-                <asp:Button ID="btnApply" runat="server" Text="Apply Filters" CssClass="btn-fl-dark" OnClick="btnApply_Click" />
+                <asp:Button ID="btnClear" runat="server" Text="Clear Filters" CssClass="btn-fl-outline" CausesValidation="false" OnClick="btnClear_Click" />
+                <asp:Button ID="btnApply" runat="server" Text="Apply Filters" CssClass="btn-fl-dark" CausesValidation="false" OnClick="btnApply_Click" />
             </div>
         </div>
     </asp:Panel>
@@ -167,7 +167,7 @@
         </div>
         <div class="d-flex align-items-center gap-2">
             <span class="small text-muted" style="font-size: 0.75rem; font-weight: 700;">SORT BY</span>
-            <asp:DropDownList ID="ddlSort" runat="server" CssClass="form-select form-select-sm" AutoPostBack="true" OnSelectedIndexChanged="ddlSort_SelectedIndexChanged" style="width: 140px; font-size: 0.82rem;">
+            <asp:DropDownList ID="ddlSort" runat="server" CssClass="form-select form-select-sm" CausesValidation="false" AutoPostBack="true" OnSelectedIndexChanged="ddlSort_SelectedIndexChanged" style="width: 140px; font-size: 0.82rem;">
                 <asp:ListItem Value="match" Text="Best Match" />
                 <asp:ListItem Value="newest" Text="Newest First" />
                 <asp:ListItem Value="size" Text="Team Size" />
@@ -188,7 +188,7 @@
             We couldn't find any startups matching your search query or filters. Try adjusting your search term or clearing some filters.
         </p>
         <div>
-            <asp:Button ID="btnResetEmpty" runat="server" Text="Clear All Filters" CssClass="btn-fl-dark px-4" OnClick="btnClear_Click" />
+            <asp:Button ID="btnResetEmpty" runat="server" Text="Clear All Filters" CssClass="btn-fl-dark px-4" CausesValidation="false" OnClick="btnClear_Click" />
         </div>
     </asp:Panel>
 
@@ -252,13 +252,14 @@
     <!-- Pagination -->
     <asp:Panel ID="pnlPagination" runat="server" CssClass="d-flex justify-content-center align-items-center mt-4">
         <div class="fl-pagination">
-            <asp:LinkButton ID="btnPrevPage" runat="server" CssClass="fl-page-btn" OnClick="btnPrevPage_Click" ToolTip="Previous Page">
+            <asp:LinkButton ID="btnPrevPage" runat="server" CssClass="fl-page-btn" CausesValidation="false" OnClick="btnPrevPage_Click" ToolTip="Previous Page">
                 <i class="bi bi-chevron-left"></i>
             </asp:LinkButton>
             
             <asp:Repeater ID="rptPager" runat="server" OnItemCommand="rptPager_ItemCommand">
                 <ItemTemplate>
                     <asp:LinkButton ID="btnPage" runat="server" 
+                        CausesValidation="false"
                         CommandName="Page" 
                         CommandArgument='<%# Eval("PageIndex") %>'
                         CssClass='<%# Convert.ToBoolean(Eval("IsActive")) ? "fl-page-btn active" : "fl-page-btn" %>'
@@ -266,7 +267,7 @@
                 </ItemTemplate>
             </asp:Repeater>
 
-            <asp:LinkButton ID="btnNextPage" runat="server" CssClass="fl-page-btn" OnClick="btnNextPage_Click" ToolTip="Next Page">
+            <asp:LinkButton ID="btnNextPage" runat="server" CssClass="fl-page-btn" CausesValidation="false" OnClick="btnNextPage_Click" ToolTip="Next Page">
                 <i class="bi bi-chevron-right"></i>
             </asp:LinkButton>
         </div>

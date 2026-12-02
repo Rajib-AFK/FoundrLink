@@ -48,11 +48,11 @@
 
     <!-- Navigation Tabs: Received vs Sent -->
     <div class="d-flex border-bottom mb-4" style="border-color: #E2E8F0 !important;">
-        <asp:LinkButton ID="btnTabReceived" runat="server" CssClass="pb-3 px-4 fw-bold text-decoration-none border-bottom border-2 border-dark text-dark" OnClick="Tab_Click" CommandArgument="Received" style="font-size: 0.95rem;">
+        <asp:LinkButton ID="btnTabReceived" runat="server" CssClass="pb-3 px-4 fw-bold text-decoration-none border-bottom border-2 border-dark text-dark" CausesValidation="false" OnClick="Tab_Click" CommandArgument="Received" style="font-size: 0.95rem;">
             Received Requests
             <span class="badge bg-light text-dark border ms-1 rounded-pill"><asp:Literal ID="litReceivedCount" runat="server" Text="0" /></span>
         </asp:LinkButton>
-        <asp:LinkButton ID="btnTabSent" runat="server" CssClass="pb-3 px-4 fw-medium text-decoration-none text-muted" OnClick="Tab_Click" CommandArgument="Sent" style="font-size: 0.95rem;">
+        <asp:LinkButton ID="btnTabSent" runat="server" CssClass="pb-3 px-4 fw-medium text-decoration-none text-muted" CausesValidation="false" OnClick="Tab_Click" CommandArgument="Sent" style="font-size: 0.95rem;">
             Sent Requests
             <span class="badge bg-light text-dark border ms-1 rounded-pill"><asp:Literal ID="litSentCount" runat="server" Text="0" /></span>
         </asp:LinkButton>
@@ -60,11 +60,11 @@
 
     <!-- Filter Pills -->
     <div class="d-flex flex-wrap gap-2 mb-4">
-        <asp:LinkButton ID="btnFilterAll" runat="server" CssClass="btn btn-sm btn-dark rounded-pill px-3 py-1 fw-medium" CommandArgument="All" OnClick="Filter_Click" style="font-size: 0.8rem;">All</asp:LinkButton>
-        <asp:LinkButton ID="btnFilterPending" runat="server" CssClass="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 fw-medium" CommandArgument="Pending" OnClick="Filter_Click" style="font-size: 0.8rem;">Pending</asp:LinkButton>
-        <asp:LinkButton ID="btnFilterAccepted" runat="server" CssClass="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 fw-medium" CommandArgument="Accepted" OnClick="Filter_Click" style="font-size: 0.8rem;">Accepted</asp:LinkButton>
-        <asp:LinkButton ID="btnFilterDeclined" runat="server" CssClass="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 fw-medium" CommandArgument="Declined" OnClick="Filter_Click" style="font-size: 0.8rem;">Declined</asp:LinkButton>
-        <asp:LinkButton ID="btnFilterWithdrawn" runat="server" CssClass="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 fw-medium" CommandArgument="Withdrawn" OnClick="Filter_Click" style="font-size: 0.8rem;">Withdrawn</asp:LinkButton>
+        <asp:LinkButton ID="btnFilterAll" runat="server" CssClass="btn btn-sm btn-dark rounded-pill px-3 py-1 fw-medium" CausesValidation="false" CommandArgument="All" OnClick="Filter_Click" style="font-size: 0.8rem;">All</asp:LinkButton>
+        <asp:LinkButton ID="btnFilterPending" runat="server" CssClass="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 fw-medium" CausesValidation="false" CommandArgument="Pending" OnClick="Filter_Click" style="font-size: 0.8rem;">Pending</asp:LinkButton>
+        <asp:LinkButton ID="btnFilterAccepted" runat="server" CssClass="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 fw-medium" CausesValidation="false" CommandArgument="Accepted" OnClick="Filter_Click" style="font-size: 0.8rem;">Accepted</asp:LinkButton>
+        <asp:LinkButton ID="btnFilterDeclined" runat="server" CssClass="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 fw-medium" CausesValidation="false" CommandArgument="Declined" OnClick="Filter_Click" style="font-size: 0.8rem;">Declined</asp:LinkButton>
+        <asp:LinkButton ID="btnFilterWithdrawn" runat="server" CssClass="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 fw-medium" CausesValidation="false" CommandArgument="Withdrawn" OnClick="Filter_Click" style="font-size: 0.8rem;">Withdrawn</asp:LinkButton>
     </div>
 
     <!-- Empty State -->

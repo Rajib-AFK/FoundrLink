@@ -54,7 +54,7 @@
             <div class="fl-filter-panel">
                 <div class="d-flex justify-content-between align-items-center mb-4">
                     <h6 class="fw-bold text-uppercase tracking-wider mb-0 text-dark" style="font-size: 0.8rem; letter-spacing: 0.08em;">FILTERS</h6>
-                    <asp:LinkButton ID="btnClearFilters" runat="server" CssClass="small text-muted text-decoration-none" OnClick="btnClearFilters_Click" style="font-size: 0.75rem;">Clear All</asp:LinkButton>
+                    <asp:LinkButton ID="btnClearFilters" runat="server" CssClass="small text-muted text-decoration-none" CausesValidation="false" OnClick="btnClearFilters_Click" style="font-size: 0.75rem;">Clear All</asp:LinkButton>
                 </div>
 
                 <!-- Role Filter -->
@@ -64,15 +64,15 @@
                         <i class="bi bi-chevron-up text-muted small" style="font-size: 0.7rem;"></i>
                     </div>
                     <div class="form-check mb-2">
-                        <asp:CheckBox ID="chkRoleTech" runat="server" CssClass="form-check-input" AutoPostBack="true" OnCheckedChanged="Filter_Changed" />
+                        <asp:CheckBox ID="chkRoleTech" runat="server" CssClass="form-check-input" CausesValidation="false" AutoPostBack="true" OnCheckedChanged="Filter_Changed" />
                         <label class="form-check-label small text-dark" for="chkRoleTech">Technical (CTO)</label>
                     </div>
                     <div class="form-check mb-2">
-                        <asp:CheckBox ID="chkRoleBiz" runat="server" CssClass="form-check-input" AutoPostBack="true" OnCheckedChanged="Filter_Changed" />
+                        <asp:CheckBox ID="chkRoleBiz" runat="server" CssClass="form-check-input" CausesValidation="false" AutoPostBack="true" OnCheckedChanged="Filter_Changed" />
                         <label class="form-check-label small text-dark" for="chkRoleBiz">Business (CEO)</label>
                     </div>
                     <div class="form-check">
-                        <asp:CheckBox ID="chkRoleMarketing" runat="server" CssClass="form-check-input" AutoPostBack="true" OnCheckedChanged="Filter_Changed" />
+                        <asp:CheckBox ID="chkRoleMarketing" runat="server" CssClass="form-check-input" CausesValidation="false" AutoPostBack="true" OnCheckedChanged="Filter_Changed" />
                         <label class="form-check-label small text-dark" for="chkRoleMarketing">Marketing (CMO)</label>
                     </div>
                 </div>
@@ -84,20 +84,22 @@
                         <i class="bi bi-chevron-up text-muted small" style="font-size: 0.7rem;"></i>
                     </div>
                     <div class="d-flex flex-wrap gap-2 mb-2">
-                        <asp:LinkButton ID="btnSkillReact" runat="server" CssClass="badge bg-dark text-white text-decoration-none py-2 px-3" OnClick="btnSkill_Click" CommandArgument="React" style="border-radius: 20px; font-weight: 500;">
+                        <asp:LinkButton ID="btnSkillReact" runat="server" CssClass="badge bg-dark text-white text-decoration-none py-2 px-3" CausesValidation="false" OnClick="btnSkill_Click" CommandArgument="React" style="border-radius: 20px; font-weight: 500;">
                             React <i class="bi bi-x ms-1"></i>
                         </asp:LinkButton>
-                        <asp:LinkButton ID="btnSkillPython" runat="server" CssClass="badge bg-light text-dark border text-decoration-none py-2 px-3" OnClick="btnSkill_Click" CommandArgument="Python" style="border-radius: 20px; font-weight: 500;">Python</asp:LinkButton>
-                        <asp:LinkButton ID="btnSkillAI" runat="server" CssClass="badge bg-light text-dark border text-decoration-none py-2 px-3" OnClick="btnSkill_Click" CommandArgument="AI/ML" style="border-radius: 20px; font-weight: 500;">AI/ML</asp:LinkButton>
-                        <asp:LinkButton ID="btnSkillFintech" runat="server" CssClass="badge bg-light text-dark border text-decoration-none py-2 px-3" OnClick="btnSkill_Click" CommandArgument="Sales" style="border-radius: 20px; font-weight: 500;">Sales</asp:LinkButton>
+                        <asp:LinkButton ID="btnSkillPython" runat="server" CssClass="badge bg-light text-dark border text-decoration-none py-2 px-3" CausesValidation="false" OnClick="btnSkill_Click" CommandArgument="Python" style="border-radius: 20px; font-weight: 500;">Python</asp:LinkButton>
+                        <asp:LinkButton ID="btnSkillAI" runat="server" CssClass="badge bg-light text-dark border text-decoration-none py-2 px-3" CausesValidation="false" OnClick="btnSkill_Click" CommandArgument="AI/ML" style="border-radius: 20px; font-weight: 500;">AI/ML</asp:LinkButton>
+                        <asp:LinkButton ID="btnSkillFintech" runat="server" CssClass="badge bg-light text-dark border text-decoration-none py-2 px-3" CausesValidation="false" OnClick="btnSkill_Click" CommandArgument="Sales" style="border-radius: 20px; font-weight: 500;">Sales</asp:LinkButton>
                     </div>
                     <div class="mt-2">
                         <div class="input-group input-group-sm">
-                            <asp:TextBox ID="txtCustomSkill" runat="server" CssClass="form-control" placeholder="Add custom skill..." style="font-size: 0.75rem;" />
-                            <asp:LinkButton ID="btnAddSkill" runat="server" CssClass="btn btn-outline-secondary" OnClick="btnAddSkill_Click" ToolTip="Filter by this skill">
+                            <asp:TextBox ID="txtCustomSkill" runat="server" CssClass="form-control" MaxLength="50" placeholder="Add custom skill..." style="font-size: 0.75rem;" />
+                            <asp:LinkButton ID="btnAddSkill" runat="server" CssClass="btn btn-outline-secondary" ValidationGroup="vgAddSkill" OnClick="btnAddSkill_Click" ToolTip="Filter by this skill">
                                 <i class="bi bi-plus-lg"></i>
                             </asp:LinkButton>
                         </div>
+                        <asp:RequiredFieldValidator ID="rfvCustomSkill" runat="server" ControlToValidate="txtCustomSkill" ErrorMessage="Enter a skill name to filter." CssClass="text-danger small mt-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgAddSkill" />
+                        <asp:RegularExpressionValidator ID="revCustomSkill" runat="server" ControlToValidate="txtCustomSkill" ValidationExpression="^[a-zA-Z0-9\s\.\+\#\/\-]{1,50}$" ErrorMessage="Skill name may only contain letters, numbers, spaces, ., +, #, /, -." CssClass="text-danger small mt-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgAddSkill" />
                     </div>
                 </div>
 
@@ -107,7 +109,7 @@
                         <label class="fw-bold small text-dark mb-0">Industry</label>
                         <i class="bi bi-chevron-up text-muted small" style="font-size: 0.7rem;"></i>
                     </div>
-                    <asp:DropDownList ID="ddlIndustry" runat="server" CssClass="form-select form-select-sm" AutoPostBack="true" OnSelectedIndexChanged="Filter_Changed" style="height: 38px;">
+                    <asp:DropDownList ID="ddlIndustry" runat="server" CssClass="form-select form-select-sm" CausesValidation="false" AutoPostBack="true" OnSelectedIndexChanged="Filter_Changed" style="height: 38px;">
                         <asp:ListItem Value="" Text="Any Industry" />
                         <asp:ListItem Value="FinTech" Text="FinTech" />
                         <asp:ListItem Value="Healthtech" Text="Healthtech" />
@@ -123,15 +125,15 @@
                         <i class="bi bi-chevron-up text-muted small" style="font-size: 0.7rem;"></i>
                     </div>
                     <div class="form-check mb-2">
-                        <asp:RadioButton ID="rbAvailAll" runat="server" GroupName="avail" Checked="true" CssClass="form-check-input" AutoPostBack="true" OnCheckedChanged="Filter_Changed" />
+                        <asp:RadioButton ID="rbAvailAll" runat="server" GroupName="avail" Checked="true" CssClass="form-check-input" CausesValidation="false" AutoPostBack="true" OnCheckedChanged="Filter_Changed" />
                         <label class="form-check-label small text-dark" for="rbAvailAll">All</label>
                     </div>
                     <div class="form-check mb-2">
-                        <asp:RadioButton ID="rbAvailFull" runat="server" GroupName="avail" CssClass="form-check-input" AutoPostBack="true" OnCheckedChanged="Filter_Changed" />
+                        <asp:RadioButton ID="rbAvailFull" runat="server" GroupName="avail" CssClass="form-check-input" CausesValidation="false" AutoPostBack="true" OnCheckedChanged="Filter_Changed" />
                         <label class="form-check-label small text-dark" for="rbAvailFull">Full-time</label>
                     </div>
                     <div class="form-check">
-                        <asp:RadioButton ID="rbAvailPart" runat="server" GroupName="avail" CssClass="form-check-input" AutoPostBack="true" OnCheckedChanged="Filter_Changed" />
+                        <asp:RadioButton ID="rbAvailPart" runat="server" GroupName="avail" CssClass="form-check-input" CausesValidation="false" AutoPostBack="true" OnCheckedChanged="Filter_Changed" />
                         <label class="form-check-label small text-dark" for="rbAvailPart">Part-time / Side Hustle</label>
                     </div>
                 </div>
@@ -194,7 +196,7 @@
                                     <a href='<%# "Profile.aspx?id=" + Eval("UserId") %>' class="btn-fl-outline flex-grow-1 justify-content-center" style="padding: 7px 12px; font-size: 0.82rem;">
                                         View Profile
                                     </a>
-                                    <asp:LinkButton ID="btnConnect" runat="server" CommandName="Connect" CommandArgument='<%# Eval("UserId") %>' CssClass="btn-fl-primary px-3 justify-content-center" style="padding: 7px 16px; font-size: 0.82rem;">
+                                    <asp:LinkButton ID="btnConnect" runat="server" CommandName="Connect" CommandArgument='<%# Eval("UserId") %>' CausesValidation="false" CssClass="btn-fl-primary px-3 justify-content-center" style="padding: 7px 16px; font-size: 0.82rem;">
                                         Connect
                                     </asp:LinkButton>
                                 </div>

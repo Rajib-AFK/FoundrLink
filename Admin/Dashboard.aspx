@@ -245,12 +245,12 @@
                                         </button>
                                         <ul class="dropdown-menu dropdown-menu-end shadow-sm border small rounded-3">
                                             <li>
-                                                <asp:LinkButton ID="btnApprove" runat="server" CommandName="Approve" CommandArgument='<%# Eval("StartupId") %>' CssClass="dropdown-item py-2 text-success">
+                                                <asp:LinkButton ID="btnApprove" runat="server" CommandName="Approve" CommandArgument='<%# Eval("StartupId") %>' CausesValidation="false" CssClass="dropdown-item py-2 text-success">
                                                     <i class="bi bi-check-circle me-2"></i> Approve
                                                 </asp:LinkButton>
                                             </li>
                                             <li>
-                                                <asp:LinkButton ID="btnReject" runat="server" CommandName="Reject" CommandArgument='<%# Eval("StartupId") %>' CssClass="dropdown-item py-2 text-danger">
+                                                <asp:LinkButton ID="btnReject" runat="server" CommandName="Reject" CommandArgument='<%# Eval("StartupId") %>' CausesValidation="false" CssClass="dropdown-item py-2 text-danger">
                                                     <i class="bi bi-x-circle me-2"></i> Reject (Draft)
                                                 </asp:LinkButton>
                                             </li>

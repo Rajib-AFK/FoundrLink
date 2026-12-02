@@ -70,7 +70,7 @@
                 <label class="form-label text-dark fw-bold small mb-1" style="font-size:0.8rem;">Search</label>
                 <div class="input-group">
                     <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
-                    <asp:TextBox ID="txtSearch" runat="server" CssClass="form-control border-start-0 ps-0" placeholder="Search startups..." />
+                    <asp:TextBox ID="txtSearch" runat="server" CssClass="form-control border-start-0 ps-0" MaxLength="150" placeholder="Search startups..." />
                 </div>
             </div>
             <div class="col-md-3">
@@ -109,8 +109,8 @@
         </div>
 
         <div>
-            <asp:Button ID="btnReset" runat="server" Text="Clear Filters" CssClass="btn btn-light text-dark fw-semibold border rounded-3 px-3 py-2 small shadow-none" OnClick="btnReset_Click" />
-            <asp:Button ID="btnFilter" runat="server" Text="Apply Filter" CssClass="btn text-white fw-semibold rounded-3 px-3 py-2 small shadow-none ms-2" style="background:#0F172A;" OnClick="btnFilter_Click" />
+            <asp:Button ID="btnReset" runat="server" Text="Clear Filters" CssClass="btn btn-light text-dark fw-semibold border rounded-3 px-3 py-2 small shadow-none" CausesValidation="false" OnClick="btnReset_Click" />
+            <asp:Button ID="btnFilter" runat="server" Text="Apply Filter" CssClass="btn text-white fw-semibold rounded-3 px-3 py-2 small shadow-none ms-2" style="background:#0F172A;" CausesValidation="false" OnClick="btnFilter_Click" />
         </div>
     </div>
 
@@ -172,10 +172,10 @@
                             <a href='<%# "../StartupDetails.aspx?id=" + Eval("StartupId") %>' target="_blank" class="btn btn-sm btn-link text-muted p-1" title="View Public Page">
                                 <i class="bi bi-eye"></i>
                             </a>
-                            <asp:LinkButton ID="btnTogglePublish" runat="server" CommandName="TogglePublish" CommandArgument='<%# Eval("StartupId") %>' CssClass="btn btn-sm btn-link text-muted p-1" title="Toggle Published State">
+                            <asp:LinkButton ID="btnTogglePublish" runat="server" CommandName="TogglePublish" CommandArgument='<%# Eval("StartupId") %>' CausesValidation="false" CssClass="btn btn-sm btn-link text-muted p-1" title="Toggle Published State">
                                 <i class="bi bi-arrow-repeat"></i>
                             </asp:LinkButton>
-                            <asp:LinkButton ID="btnDelete" runat="server" CommandName="DeleteStartup" CommandArgument='<%# Eval("StartupId") %>' CssClass="btn btn-sm btn-link text-danger p-1" title="Delete Startup" OnClientClick="return confirm('Are you sure you want to permanently delete this startup?');">
+                            <asp:LinkButton ID="btnDelete" runat="server" CommandName="DeleteStartup" CommandArgument='<%# Eval("StartupId") %>' CausesValidation="false" CssClass="btn btn-sm btn-link text-danger p-1" title="Delete Startup" OnClientClick="return confirm('Are you sure you want to permanently delete this startup?');">
                                 <i class="bi bi-trash"></i>
                             </asp:LinkButton>
                         </td>
@@ -197,10 +197,10 @@
         <div class="d-flex justify-content-between align-items-center p-3 px-4 bg-white border-top flex-wrap gap-2">
             <asp:Literal ID="litPaginationInfo" runat="server" Text="Showing 0 entries" />
             <div class="d-flex align-items-center gap-1">
-                <asp:LinkButton ID="btnPrevPage" runat="server" CssClass="fl-page-btn" OnClick="btnPrevPage_Click" ToolTip="Previous Page">
+                <asp:LinkButton ID="btnPrevPage" runat="server" CssClass="fl-page-btn" CausesValidation="false" OnClick="btnPrevPage_Click" ToolTip="Previous Page">
                     <i class="bi bi-chevron-left"></i>
                 </asp:LinkButton>
-                <asp:LinkButton ID="btnNextPage" runat="server" CssClass="fl-page-btn" OnClick="btnNextPage_Click" ToolTip="Next Page">
+                <asp:LinkButton ID="btnNextPage" runat="server" CssClass="fl-page-btn" CausesValidation="false" OnClick="btnNextPage_Click" ToolTip="Next Page">
                     <i class="bi bi-chevron-right"></i>
                 </asp:LinkButton>
             </div>

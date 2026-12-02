@@ -54,7 +54,7 @@
                         </asp:PlaceHolder>
                         <asp:PlaceHolder ID="phLoggedIn" runat="server" Visible="false">
                             <a class="btn btn-sm px-3 fw-semibold text-white" runat="server" href="~/Dashboard.aspx" style="background:#006591; border-radius:6px;">Go to Dashboard</a>
-                            <asp:LinkButton ID="btnLogout" runat="server" CssClass="btn btn-outline-light btn-sm" OnClick="btnLogout_Click">Logout</asp:LinkButton>
+                            <asp:LinkButton ID="btnLogout" runat="server" CssClass="btn btn-outline-light btn-sm" CausesValidation="false" OnClick="btnLogout_Click">Logout</asp:LinkButton>
                         </asp:PlaceHolder>
                     </div>
                 </div>

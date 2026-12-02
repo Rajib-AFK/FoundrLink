@@ -138,24 +138,27 @@
 
                     <!-- Reset Password Form -->
                     <asp:Panel ID="pnlResetForm" runat="server">
+                        <asp:ValidationSummary ID="vsReset" runat="server" ValidationGroup="vgReset" CssClass="alert alert-danger py-2 small mb-3" HeaderText="Please fix the following errors:" DisplayMode="BulletList" ForeColor="" />
+
                         <div class="mb-3">
                             <label class="form-label small fw-semibold text-dark mb-1">New Password</label>
                             <div class="fl-input-icon-wrapper">
                                 <i class="bi bi-lock"></i>
-                                <asp:TextBox ID="txtNewPassword" runat="server" CssClass="form-control" TextMode="Password" placeholder="••••••••" autocomplete="new-password" />
+                                <asp:TextBox ID="txtNewPassword" runat="server" CssClass="form-control" TextMode="Password" MaxLength="128" placeholder="••••••••" autocomplete="new-password" />
                             </div>
-                            <asp:RequiredFieldValidator ID="rfvNewPassword" runat="server" ControlToValidate="txtNewPassword" ErrorMessage="New password is required." CssClass="text-danger small" Display="Dynamic" ValidationGroup="vgReset" />
-                            <asp:RegularExpressionValidator ID="revNewPassword" runat="server" ControlToValidate="txtNewPassword" ValidationExpression=".{8,}" ErrorMessage="Password must be at least 8 characters long." CssClass="text-danger small" Display="Dynamic" ValidationGroup="vgReset" />
+                            <asp:RequiredFieldValidator ID="rfvNewPassword" runat="server" ControlToValidate="txtNewPassword" ErrorMessage="New password is required." CssClass="text-danger small mt-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgReset" />
+                            <asp:RegularExpressionValidator ID="revNewPassword" runat="server" ControlToValidate="txtNewPassword" ValidationExpression="^.{8,128}$" ErrorMessage="Password must be between 8 and 128 characters long." CssClass="text-danger small mt-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgReset" />
+                            <asp:CustomValidator ID="cvPasswordPolicy" runat="server" ControlToValidate="txtNewPassword" OnServerValidate="cvPasswordPolicy_ServerValidate" ErrorMessage="Password must contain at least one digit or special character." CssClass="text-danger small mt-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgReset" />
                         </div>
 
                         <div class="mb-4">
                             <label class="form-label small fw-semibold text-dark mb-1">Confirm New Password</label>
                             <div class="fl-input-icon-wrapper">
                                 <i class="bi bi-lock-fill"></i>
-                                <asp:TextBox ID="txtConfirmPassword" runat="server" CssClass="form-control" TextMode="Password" placeholder="••••••••" autocomplete="new-password" />
+                                <asp:TextBox ID="txtConfirmPassword" runat="server" CssClass="form-control" TextMode="Password" MaxLength="128" placeholder="••••••••" autocomplete="new-password" />
                             </div>
-                            <asp:RequiredFieldValidator ID="rfvConfirm" runat="server" ControlToValidate="txtConfirmPassword" ErrorMessage="Confirm password is required." CssClass="text-danger small" Display="Dynamic" ValidationGroup="vgReset" />
-                            <asp:CompareValidator ID="cvPasswords" runat="server" ControlToValidate="txtConfirmPassword" ControlToCompare="txtNewPassword" ErrorMessage="Passwords do not match." CssClass="text-danger small" Display="Dynamic" ValidationGroup="vgReset" />
+                            <asp:RequiredFieldValidator ID="rfvConfirm" runat="server" ControlToValidate="txtConfirmPassword" ErrorMessage="Confirm password is required." CssClass="text-danger small mt-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgReset" />
+                            <asp:CompareValidator ID="cvPasswords" runat="server" ControlToValidate="txtConfirmPassword" ControlToCompare="txtNewPassword" ErrorMessage="Passwords do not match." CssClass="text-danger small mt-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgReset" />
                         </div>
 
                         <asp:Button ID="btnResetPassword" runat="server" Text="Update Password" CssClass="btn-fl-black mb-4" OnClick="btnResetPassword_Click" ValidationGroup="vgReset" />

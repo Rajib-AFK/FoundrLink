@@ -51,7 +51,7 @@
             <a href="CollaborationRequests.aspx" class="btn btn-sm btn-outline-dark fw-semibold" style="font-size: 0.82rem; padding: 7px 16px;">
                 <i class="bi bi-people me-1"></i> Collaboration Requests
             </a>
-            <asp:LinkButton ID="btnMarkAllRead" runat="server" CssClass="btn-fl-outline" OnClick="btnMarkAllRead_Click" style="font-size: 0.82rem; padding: 7px 16px;">
+            <asp:LinkButton ID="btnMarkAllRead" runat="server" CssClass="btn-fl-outline" CausesValidation="false" OnClick="btnMarkAllRead_Click" style="font-size: 0.82rem; padding: 7px 16px;">
                 Mark all as read
             </asp:LinkButton>
         </div>
@@ -59,11 +59,11 @@
 
     <!-- Filter Pills -->
     <div class="d-flex flex-wrap gap-2 mb-4">
-        <asp:LinkButton ID="btnFilterAll" runat="server" CssClass="btn btn-sm btn-dark rounded-pill px-3 py-1 fw-medium" CommandArgument="All" OnClick="Filter_Click" style="font-size: 0.8rem;">All</asp:LinkButton>
-        <asp:LinkButton ID="btnFilterUnread" runat="server" CssClass="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 fw-medium" CommandArgument="Unread" OnClick="Filter_Click" style="font-size: 0.8rem; border-color: #E2E8F0; color: #475569;">Unread</asp:LinkButton>
-        <asp:LinkButton ID="btnFilterRequests" runat="server" CssClass="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 fw-medium" CommandArgument="Requests" OnClick="Filter_Click" style="font-size: 0.8rem; border-color: #E2E8F0; color: #475569;">Requests</asp:LinkButton>
-        <asp:LinkButton ID="btnFilterMatches" runat="server" CssClass="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 fw-medium" CommandArgument="Matches" OnClick="Filter_Click" style="font-size: 0.8rem; border-color: #E2E8F0; color: #475569;">Matches</asp:LinkButton>
-        <asp:LinkButton ID="btnFilterActivity" runat="server" CssClass="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 fw-medium" CommandArgument="Activity" OnClick="Filter_Click" style="font-size: 0.8rem; border-color: #E2E8F0; color: #475569;">Activity</asp:LinkButton>
+        <asp:LinkButton ID="btnFilterAll" runat="server" CssClass="btn btn-sm btn-dark rounded-pill px-3 py-1 fw-medium" CausesValidation="false" CommandArgument="All" OnClick="Filter_Click" style="font-size: 0.8rem;">All</asp:LinkButton>
+        <asp:LinkButton ID="btnFilterUnread" runat="server" CssClass="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 fw-medium" CausesValidation="false" CommandArgument="Unread" OnClick="Filter_Click" style="font-size: 0.8rem; border-color: #E2E8F0; color: #475569;">Unread</asp:LinkButton>
+        <asp:LinkButton ID="btnFilterRequests" runat="server" CssClass="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 fw-medium" CausesValidation="false" CommandArgument="Requests" OnClick="Filter_Click" style="font-size: 0.8rem; border-color: #E2E8F0; color: #475569;">Requests</asp:LinkButton>
+        <asp:LinkButton ID="btnFilterMatches" runat="server" CssClass="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 fw-medium" CausesValidation="false" CommandArgument="Matches" OnClick="Filter_Click" style="font-size: 0.8rem; border-color: #E2E8F0; color: #475569;">Matches</asp:LinkButton>
+        <asp:LinkButton ID="btnFilterActivity" runat="server" CssClass="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 fw-medium" CausesValidation="false" CommandArgument="Activity" OnClick="Filter_Click" style="font-size: 0.8rem; border-color: #E2E8F0; color: #475569;">Activity</asp:LinkButton>
     </div>
 
     <asp:Panel ID="pnlSuccessAlert" runat="server" Visible="false" CssClass="alert alert-success alert-dismissible fade show mb-4" role="alert">
