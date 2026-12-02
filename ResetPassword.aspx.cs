@@ -1,5 +1,6 @@
 using System;
 using System.Data;
+using System.Data.SqlClient;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 using FoundrLink.Helpers;
@@ -51,7 +52,7 @@ namespace FoundrLink
 
                 DataRow row = dt.Rows[0];
                 bool isUsed = Convert.ToBoolean(row["IsUsed"]);
-                DateTime expiresAt = Convert.ToDateTime(row["ExpiresAt"]);
+                DateTime expiresAtUtc = DateTime.SpecifyKind(Convert.ToDateTime(row["ExpiresAt"]), DateTimeKind.Utc);
 
                 if (isUsed)
                 {
@@ -59,7 +60,7 @@ namespace FoundrLink
                     return false;
                 }
 
-                if (DateTime.UtcNow > expiresAt)
+                if (DateTime.UtcNow > expiresAtUtc)
                 {
                     ShowTokenError("This password reset link has expired. Reset links are only valid for 1 hour.");
                     return false;
@@ -69,9 +70,15 @@ namespace FoundrLink
                 userId = Convert.ToInt32(row["UserId"]);
                 return true;
             }
+            catch (SqlException sqlEx)
+            {
+                System.Diagnostics.Trace.TraceError("ValidateResetToken database error: " + sqlEx.Message);
+                ShowTokenError("Unable to verify your reset link due to a temporary database issue. Please try again later.");
+                return false;
+            }
             catch (Exception ex)
             {
-                System.Diagnostics.Trace.TraceError("ValidateResetToken error: " + ex);
+                System.Diagnostics.Trace.TraceError("ValidateResetToken error: " + ex.Message);
                 ShowTokenError("An error occurred while validating the reset token. Please try again.");
                 return false;
             }
@@ -126,12 +133,31 @@ namespace FoundrLink
 
             try
             {
-                // Generate secure PBKDF2 hash
+                string tokenHash = SecurityHelper.HashToken(TokenParam);
                 string passwordHash = SecurityHelper.HashPassword(newPassword);
 
-                // Update user password and invalidate all tokens for this user
+                // Atomically consume the single-use token and update user password inside one transaction
                 DbHelper.ExecuteInTransaction((conn, tx) =>
                 {
+                    using (var consumeCmd = conn.CreateCommand())
+                    {
+                        consumeCmd.Transaction = tx;
+                        consumeCmd.CommandText = @"
+                            UPDATE dbo.PasswordResetTokens 
+                            SET IsUsed = 1 
+                            WHERE TokenId = @TokenId 
+                              AND TokenHash = @TokenHash 
+                              AND IsUsed = 0 
+                              AND ExpiresAt > SYSUTCDATETIME();";
+                        consumeCmd.Parameters.Add(DbHelper.CreateParam("@TokenId", SqlDbType.Int, tokenId));
+                        consumeCmd.Parameters.Add(DbHelper.CreateParam("@TokenHash", SqlDbType.NVarChar, tokenHash));
+                        int consumed = consumeCmd.ExecuteNonQuery();
+                        if (consumed != 1)
+                        {
+                            throw new InvalidOperationException("TOKEN_CONSUMED_OR_EXPIRED");
+                        }
+                    }
+
                     using (var updateCmd = conn.CreateCommand())
                     {
                         updateCmd.Transaction = tx;
@@ -141,18 +167,22 @@ namespace FoundrLink
                             WHERE UserId = @UserId;";
                         updateCmd.Parameters.Add(DbHelper.CreateParam("@PasswordHash", SqlDbType.NVarChar, passwordHash));
                         updateCmd.Parameters.Add(DbHelper.CreateParam("@UserId", SqlDbType.Int, userId));
-                        updateCmd.ExecuteNonQuery();
+                        int updated = updateCmd.ExecuteNonQuery();
+                        if (updated != 1)
+                        {
+                            throw new InvalidOperationException("USER_NOT_FOUND");
+                        }
                     }
 
-                    using (var tokenCmd = conn.CreateCommand())
+                    using (var cleanupCmd = conn.CreateCommand())
                     {
-                        tokenCmd.Transaction = tx;
-                        tokenCmd.CommandText = @"
+                        cleanupCmd.Transaction = tx;
+                        cleanupCmd.CommandText = @"
                             UPDATE dbo.PasswordResetTokens 
                             SET IsUsed = 1 
-                            WHERE UserId = @UserId;";
-                        tokenCmd.Parameters.Add(DbHelper.CreateParam("@UserId", SqlDbType.Int, userId));
-                        tokenCmd.ExecuteNonQuery();
+                            WHERE UserId = @UserId AND IsUsed = 0;";
+                        cleanupCmd.Parameters.Add(DbHelper.CreateParam("@UserId", SqlDbType.Int, userId));
+                        cleanupCmd.ExecuteNonQuery();
                     }
                 });
 
@@ -162,13 +192,21 @@ namespace FoundrLink
                     SecurityHelper.Logout();
                 }
 
-                pnlResetForm.Visible = false;
-                pnlInvalidToken.Visible = false;
-                pnlSuccess.Visible = true;
+                Response.Redirect("~/Login.aspx?reset=1", false);
+                Context.ApplicationInstance.CompleteRequest();
+            }
+            catch (InvalidOperationException opEx) when (opEx.Message == "TOKEN_CONSUMED_OR_EXPIRED")
+            {
+                ShowTokenError("This password reset link is invalid, has expired, or has already been used.");
+            }
+            catch (SqlException sqlEx)
+            {
+                System.Diagnostics.Trace.TraceError("btnResetPassword database error: " + sqlEx.Message);
+                ShowTokenError("A database error occurred while updating your password. Please try again later.");
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Trace.TraceError("btnResetPassword error: " + ex);
+                System.Diagnostics.Trace.TraceError("btnResetPassword error: " + ex.Message);
                 ShowTokenError("An error occurred while updating your password. Please try again.");
             }
         }

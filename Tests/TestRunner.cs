@@ -26,7 +26,8 @@ namespace FoundrLink.Tests
                 RunUrlSecurityTests,
                 RunValidationTests,
                 RunModerationTests,
-                RunFallbackStoreTests
+                RunFallbackStoreTests,
+                RunPasswordRecoveryTests
             };
 
             foreach (var testSuite in tests)
@@ -236,6 +237,52 @@ namespace FoundrLink.Tests
                 object count = LocalFallbackStore.Scalar("SELECT COUNT(1) FROM Users");
                 if (count == null || Convert.ToInt32(count) <= 0)
                     throw new Exception("Offline store scalar user count was null or 0");
+            }, results);
+        }
+
+        private static void RunPasswordRecoveryTests(List<TestResult> results)
+        {
+            ExecuteTest("Recovery: Missing SMTP configuration is rejected safely", () =>
+            {
+                var emailService = new EmailService("", "587", "", "", "", "FoundrLink", "true");
+                if (emailService.IsConfigured(out string err))
+                    throw new Exception("Expected unconfigured SMTP to return false.");
+
+                var sendRes = emailService.SendPasswordResetEmail("founder@ripaldesign.studio", "Founder", "https://localhost:44311/ResetPassword.aspx?token=abc");
+                if (sendRes.Success)
+                    throw new Exception("Expected SendPasswordResetEmail to fail when SMTP is unconfigured.");
+            }, results);
+
+            ExecuteTest("Recovery: Invalid SMTP port is rejected safely", () =>
+            {
+                var emailService = new EmailService("smtp.ripaldesign.studio", "invalid-port", "user", "pass", "noreply@ripaldesign.studio", "FoundrLink", "true");
+                if (emailService.IsConfigured(out _))
+                    throw new Exception("Expected invalid SMTP port to fail configuration check.");
+            }, results);
+
+            ExecuteTest("Recovery: SMTP delivery failure to unreachable server returns failure result", () =>
+            {
+                var emailService = new EmailService("127.0.0.1", "59999", "", "", "noreply@ripaldesign.studio", "FoundrLink", "false");
+                if (!emailService.IsConfigured(out string cfgErr))
+                    throw new Exception("Expected valid local SMTP config to pass validation: " + cfgErr);
+
+                var res = emailService.SendPasswordResetEmail("founder@ripaldesign.studio", "Founder", "https://localhost:44311/ResetPassword.aspx?token=abc");
+                if (res.Success)
+                    throw new Exception("Expected SMTP connection failure to return ServiceResult.Fail.");
+            }, results);
+
+            ExecuteTest("Recovery: Secure reset token generation and SHA-256 hashing work", () =>
+            {
+                string raw1 = SecurityHelper.GenerateSecureToken(32);
+                string raw2 = SecurityHelper.GenerateSecureToken(32);
+                if (string.IsNullOrEmpty(raw1) || raw1.Length != 64)
+                    throw new Exception("Expected 64-character hex token.");
+                if (string.Equals(raw1, raw2, StringComparison.Ordinal))
+                    throw new Exception("Expected distinct random reset tokens.");
+
+                string hash = SecurityHelper.HashToken(raw1);
+                if (string.IsNullOrEmpty(hash) || hash.Length != 64 || string.Equals(hash, raw1, StringComparison.OrdinalIgnoreCase))
+                    throw new Exception("Expected 64-character SHA-256 token hash distinct from raw token.");
             }, results);
         }
     }

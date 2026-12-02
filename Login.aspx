@@ -196,6 +196,10 @@
                     <p class="text-muted small mb-0">Sign in to continue building with FoundrLink.</p>
                 </div>
 
+                <asp:Panel ID="pnlSuccess" runat="server" Visible="false" CssClass="alert alert-success py-2 small mb-3">
+                    <asp:Literal ID="litSuccessMessage" runat="server" />
+                </asp:Panel>
+
                 <asp:Panel ID="pnlError" runat="server" Visible="false" CssClass="alert alert-danger py-2 small mb-3">
                     <asp:Literal ID="litErrorMessage" runat="server" />
                 </asp:Panel>

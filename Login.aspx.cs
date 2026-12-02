@@ -27,12 +27,22 @@ namespace FoundrLink
                 if (SecurityHelper.IsUserLoggedIn())
                 {
                     RedirectByRole();
+                    return;
+                }
+
+                if (string.Equals(Request.QueryString["reset"], "1", StringComparison.Ordinal))
+                {
+                    pnlSuccess.Visible = true;
+                    litSuccessMessage.Text = "Your password has been reset successfully. Please sign in with your new password.";
                 }
             }
         }
 
         protected void btnSignIn_Click(object sender, EventArgs e)
         {
+            pnlSuccess.Visible = false;
+            pnlError.Visible = false;
+
             Page.Validate("vgLogin");
             if (!Page.IsValid) return;
 

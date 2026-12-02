@@ -145,6 +145,8 @@
     <Compile Include="Services\StartupService.cs" />
     <Compile Include="Services\Interfaces\IValidationService.cs" />
     <Compile Include="Services\ValidationService.cs" />
+    <Compile Include="Services\Interfaces\IEmailService.cs" />
+    <Compile Include="Services\EmailService.cs" />
     <Compile Include="Tests\TestRunner.cs" />
     <Compile Include="Site.Master.cs">
       <DependentUpon>Site.Master</DependentUpon>
