@@ -1,7 +1,11 @@
 using System;
+using System.Collections.Generic;
+using System.Data;
 using System.Security.Cryptography;
 using System.Text;
 using System.Web;
+using System.Web.Caching;
+using System.Web.SessionState;
 
 namespace FoundrLink.Helpers
 {
@@ -10,6 +14,39 @@ namespace FoundrLink.Helpers
         private const int SaltSize = 16;
         private const int HashSize = 32;
         private const int Iterations = 60000;
+
+        private const string RequestSessionValidatedKey = "__FoundrLink_SessionValidated";
+        private const string PendingSessionAuthKey = "__FoundrLink_PendingSessionAuth";
+        private const string SessionHandoffCachePrefix = "FoundrLink_SessionHandoff_";
+        private const string LoginThrottleCachePrefix = "FoundrLink_LoginThrottle_";
+
+        private const int MaxFailedLoginAttempts = 5;
+        private static readonly TimeSpan LoginLockoutDuration = TimeSpan.FromMinutes(5);
+        private static readonly TimeSpan LoginThrottleWindow = TimeSpan.FromMinutes(15);
+        private static readonly object _loginThrottleLock = new object();
+
+        private static readonly HashSet<string> SensitiveLogQueryKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "token", "resettoken", "password", "pwd", "pass", "newpassword", "confirmpassword",
+            "secret", "key", "apikey", "code", "auth", "authorization", "session", "sessionid",
+            "sig", "signature", "credential", "credentials"
+        };
+
+        private sealed class PendingSessionAuth
+        {
+            public int UserId;
+            public string FullName;
+            public string Email;
+            public string Role;
+            public string AvatarUrl;
+            public string TargetSessionId;
+        }
+
+        private sealed class LoginAttemptRecord
+        {
+            public int FailedAttempts;
+            public DateTime? LockoutUntilUtc;
+        }
 
         /// <summary>
         /// Validates that a return URL is local to prevent open redirection attacks.
@@ -311,85 +348,340 @@ namespace FoundrLink.Helpers
             }
         }
 
-        public static bool IsUserLoggedIn()
+        /// <summary>
+        /// Returns true only when the persisted account status represents an active account.
+        /// </summary>
+        public static bool IsAccountStatusActive(string status)
         {
-            var ctx = HttpContext.Current;
-            return ctx != null && ctx.Session != null && ctx.Session["UserId"] != null;
+            return string.Equals(status?.Trim(), "Active", StringComparison.OrdinalIgnoreCase);
         }
 
-        public static int? GetCurrentUserId()
+        /// <summary>
+        /// Validates account status and normalizes the effective role for session authorization.
+        /// </summary>
+        public static bool TryExtractActiveRole(string status, string role, out string normalizedRole)
         {
-            var ctx = HttpContext.Current;
-            if (ctx != null && ctx.Session != null && ctx.Session["UserId"] != null)
+            normalizedRole = null;
+            if (!IsAccountStatusActive(status) || string.IsNullOrWhiteSpace(role))
             {
-                if (int.TryParse(ctx.Session["UserId"].ToString(), out int id))
+                return false;
+            }
+
+            normalizedRole = role.Trim();
+            return true;
+        }
+
+        /// <summary>
+        /// Sanitizes URLs before error logging by redacting sensitive query parameters such as reset tokens.
+        /// </summary>
+        public static string SanitizeUrlForLogging(string rawUrl)
+        {
+            if (string.IsNullOrWhiteSpace(rawUrl))
+            {
+                return "Unknown";
+            }
+
+            string clean = rawUrl.Trim();
+            int hashIndex = clean.IndexOf('#');
+            if (hashIndex >= 0)
+            {
+                clean = clean.Substring(0, hashIndex);
+            }
+
+            int queryIndex = clean.IndexOf('?');
+            if (queryIndex < 0)
+            {
+                return clean;
+            }
+
+            string path = clean.Substring(0, queryIndex);
+            string query = clean.Substring(queryIndex + 1);
+            if (string.IsNullOrWhiteSpace(query))
+            {
+                return path;
+            }
+
+            var sanitizedPairs = new List<string>();
+            string[] segments = query.Split(new[] { '&' }, StringSplitOptions.RemoveEmptyEntries);
+            foreach (string segment in segments)
+            {
+                int eqIndex = segment.IndexOf('=');
+                if (eqIndex < 0)
                 {
-                    return id;
+                    string decodedSoloKey = Uri.UnescapeDataString(segment.Replace('+', ' '));
+                    sanitizedPairs.Add(IsSensitiveQueryKey(decodedSoloKey) ? "[REDACTED]" : segment);
+                    continue;
+                }
+
+                string rawKey = segment.Substring(0, eqIndex);
+                string rawVal = segment.Substring(eqIndex + 1);
+                string decodedKey = Uri.UnescapeDataString(rawKey.Replace('+', ' '));
+
+                if (IsSensitiveQueryKey(decodedKey))
+                {
+                    sanitizedPairs.Add(rawKey + "=[REDACTED]");
+                }
+                else if (string.Equals(decodedKey, "returnUrl", StringComparison.OrdinalIgnoreCase))
+                {
+                    string decodedReturnUrl = Uri.UnescapeDataString(rawVal.Replace('+', ' '));
+                    string sanitizedReturnUrl = SanitizeUrlForLogging(decodedReturnUrl);
+                    sanitizedPairs.Add(rawKey + "=" + Uri.EscapeDataString(sanitizedReturnUrl));
+                }
+                else
+                {
+                    sanitizedPairs.Add(segment);
                 }
             }
-            return null;
+
+            return sanitizedPairs.Count > 0 ? path + "?" + string.Join("&", sanitizedPairs) : path;
         }
 
-        public static string GetCurrentUserName()
+        private static bool IsSensitiveQueryKey(string key)
         {
-            var ctx = HttpContext.Current;
-            return ctx?.Session?["FullName"]?.ToString() ?? "User";
-        }
-
-        public static string GetCurrentUserRole()
-        {
-            var ctx = HttpContext.Current;
-            return ctx?.Session?["Role"]?.ToString() ?? ctx?.Session?["UserRole"]?.ToString() ?? "";
-        }
-
-        public static bool IsUserAdmin()
-        {
-            var ctx = HttpContext.Current;
-            if (ctx == null || ctx.Session == null) return false;
-            string role = ctx.Session["Role"]?.ToString() ?? ctx.Session["UserRole"]?.ToString();
-            return string.Equals(role, "Admin", StringComparison.OrdinalIgnoreCase);
-        }
-
-        public static string GetCurrentUserAvatar()
-        {
-            var ctx = HttpContext.Current;
-            return ctx?.Session?["AvatarUrl"]?.ToString() ?? "";
-        }
-
-        public static void SetUserSession(int userId, string fullName, string email, string role, string avatarUrl)
-        {
-            var ctx = HttpContext.Current;
-            if (ctx?.Session != null)
+            if (string.IsNullOrWhiteSpace(key))
             {
-                // ASVS V7.2: Defend against session fixation by clearing existing session state prior to populating credentials
-                ctx.Session.Clear();
-                ctx.Session["UserId"] = userId;
-                ctx.Session["FullName"] = fullName;
-                ctx.Session["Email"] = email;
-                ctx.Session["Role"] = role;
-                ctx.Session["UserRole"] = role;
-                ctx.Session["AvatarUrl"] = avatarUrl ?? "";
+                return false;
+            }
+
+            string normalized = key.Trim();
+            if (SensitiveLogQueryKeys.Contains(normalized))
+            {
+                return true;
+            }
+
+            string lower = normalized.ToLowerInvariant();
+            return lower.Contains("token") ||
+                   lower.Contains("password") ||
+                   lower.Contains("secret") ||
+                   lower.Contains("apikey");
+        }
+
+        /// <summary>
+        /// Checks whether an email address is currently under temporary login lockout using application-wide expiring cache.
+        /// </summary>
+        public static bool IsLoginLockedOut(string email, out int remainingMinutes)
+        {
+            remainingMinutes = 0;
+            string cacheKey = GetLoginThrottleCacheKey(email);
+            if (string.IsNullOrEmpty(cacheKey))
+            {
+                return false;
+            }
+
+            lock (_loginThrottleLock)
+            {
+                var record = HttpRuntime.Cache.Get(cacheKey) as LoginAttemptRecord;
+                if (record == null || !record.LockoutUntilUtc.HasValue)
+                {
+                    return false;
+                }
+
+                DateTime nowUtc = DateTime.UtcNow;
+                if (nowUtc < record.LockoutUntilUtc.Value)
+                {
+                    remainingMinutes = Math.Max(1, (int)Math.Ceiling((record.LockoutUntilUtc.Value - nowUtc).TotalMinutes));
+                    return true;
+                }
+
+                HttpRuntime.Cache.Remove(cacheKey);
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Records a failed sign-in attempt in thread-safe expiring application cache across browser sessions.
+        /// </summary>
+        public static void RecordFailedLoginAttempt(string email, out bool lockedOutNow)
+        {
+            lockedOutNow = false;
+            string cacheKey = GetLoginThrottleCacheKey(email);
+            if (string.IsNullOrEmpty(cacheKey))
+            {
+                return;
+            }
+
+            lock (_loginThrottleLock)
+            {
+                DateTime nowUtc = DateTime.UtcNow;
+                var record = HttpRuntime.Cache.Get(cacheKey) as LoginAttemptRecord;
+                if (record == null || (record.LockoutUntilUtc.HasValue && nowUtc >= record.LockoutUntilUtc.Value))
+                {
+                    record = new LoginAttemptRecord();
+                }
+
+                record.FailedAttempts++;
+                if (record.FailedAttempts >= MaxFailedLoginAttempts)
+                {
+                    record.LockoutUntilUtc = nowUtc.Add(LoginLockoutDuration);
+                    lockedOutNow = true;
+                }
+
+                HttpRuntime.Cache.Insert(
+                    cacheKey,
+                    record,
+                    null,
+                    nowUtc.Add(LoginThrottleWindow),
+                    Cache.NoSlidingExpiration,
+                    CacheItemPriority.BelowNormal,
+                    null);
+            }
+        }
+
+        /// <summary>
+        /// Clears failed sign-in tracking after successful authentication.
+        /// </summary>
+        public static void ClearFailedLoginAttempts(string email)
+        {
+            string cacheKey = GetLoginThrottleCacheKey(email);
+            if (string.IsNullOrEmpty(cacheKey))
+            {
+                return;
+            }
+
+            lock (_loginThrottleLock)
+            {
+                HttpRuntime.Cache.Remove(cacheKey);
+            }
+        }
+
+        private static string GetLoginThrottleCacheKey(string email)
+        {
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                return null;
+            }
+
+            string normalized = email.Trim().ToLowerInvariant();
+            return LoginThrottleCachePrefix + HashToken(normalized);
+        }
+
+        /// <summary>
+        /// Hydrates a newly rotated authenticated session once from the short-lived handoff cache.
+        /// </summary>
+        public static void HydrateRenewedSessionIfNeeded(HttpContext ctx)
+        {
+            if (ctx?.Session == null || ctx.Session["UserId"] != null)
+            {
+                return;
+            }
+
+            string sessionId = ctx.Session.SessionID;
+            if (string.IsNullOrEmpty(sessionId))
+            {
+                return;
+            }
+
+            var handoff = HttpRuntime.Cache.Remove(SessionHandoffCachePrefix + HashToken(sessionId)) as PendingSessionAuth;
+            if (handoff != null && string.Equals(handoff.TargetSessionId, sessionId, StringComparison.Ordinal))
+            {
+                ctx.Session["UserId"] = handoff.UserId;
+                ctx.Session["FullName"] = handoff.FullName;
+                ctx.Session["Email"] = handoff.Email;
+                ctx.Session["Role"] = handoff.Role;
+                ctx.Session["UserRole"] = handoff.Role;
+                ctx.Session["AvatarUrl"] = handoff.AvatarUrl ?? string.Empty;
                 ctx.Session["SessionCreatedAt"] = DateTime.UtcNow;
             }
         }
 
-        public static void Logout()
+        private static bool EnsureActiveSessionValidated(HttpContext ctx)
         {
-            var ctx = HttpContext.Current;
-            if (ctx?.Session != null)
+            if (ctx == null)
+            {
+                return false;
+            }
+
+            if (ctx.Items[PendingSessionAuthKey] is PendingSessionAuth)
+            {
+                return true;
+            }
+
+            if (ctx.Session == null)
+            {
+                return false;
+            }
+
+            HydrateRenewedSessionIfNeeded(ctx);
+
+            if (ctx.Session["UserId"] == null)
+            {
+                return false;
+            }
+
+            if (ctx.Items.Contains(RequestSessionValidatedKey) && ctx.Items[RequestSessionValidatedKey] is bool cachedValid)
+            {
+                return cachedValid;
+            }
+
+            if (!int.TryParse(ctx.Session["UserId"].ToString(), out int userId) || userId <= 0)
+            {
+                ctx.Items[RequestSessionValidatedKey] = false;
+                InvalidateSessionState(ctx);
+                return false;
+            }
+
+            try
+            {
+                const string sql = "SELECT Role, Status FROM dbo.Users WHERE UserId = @UserId;";
+                DataTable dt = DbHelper.ExecuteDataTable(sql, DbHelper.CreateParam("@UserId", SqlDbType.Int, userId));
+
+                if (dt == null || dt.Rows.Count == 0)
+                {
+                    ctx.Items[RequestSessionValidatedKey] = false;
+                    InvalidateSessionState(ctx);
+                    return false;
+                }
+
+                DataRow row = dt.Rows[0];
+                string dbStatus = row["Status"]?.ToString();
+                string dbRole = row["Role"]?.ToString();
+
+                if (!TryExtractActiveRole(dbStatus, dbRole, out string activeRole))
+                {
+                    ctx.Items[RequestSessionValidatedKey] = false;
+                    InvalidateSessionState(ctx);
+                    return false;
+                }
+
+                ctx.Session["Role"] = activeRole;
+                ctx.Session["UserRole"] = activeRole;
+                ctx.Items[RequestSessionValidatedKey] = true;
+                return true;
+            }
+            catch (Exception ex)
+            {
+                // Fail closed: database failure must never preserve or grant access.
+                System.Diagnostics.Trace.TraceError("Session revalidation database error: " + ex);
+                ctx.Items[RequestSessionValidatedKey] = false;
+                InvalidateSessionState(ctx);
+                return false;
+            }
+        }
+
+        private static void InvalidateSessionState(HttpContext ctx)
+        {
+            if (ctx == null)
+            {
+                return;
+            }
+
+            if (ctx.Session != null)
             {
                 ctx.Session.Clear();
                 ctx.Session.Abandon();
             }
 
-            if (ctx?.Request?.Cookies["ASP.NET_SessionId"] != null)
+            if (ctx.Response?.Cookies != null)
             {
-                var cookie = new System.Web.HttpCookie("ASP.NET_SessionId", "")
+                ctx.Response.Cookies.Remove("ASP.NET_SessionId");
+                var expiredCookie = new HttpCookie("ASP.NET_SessionId", string.Empty)
                 {
                     Expires = DateTime.UtcNow.AddYears(-1),
-                    HttpOnly = true
+                    HttpOnly = true,
+                    Path = "/",
+                    Secure = ctx.Request != null && ctx.Request.IsSecureConnection
                 };
-                ctx.Response.Cookies.Add(cookie);
+                ctx.Response.Cookies.Set(expiredCookie);
             }
 
             try
@@ -397,6 +689,169 @@ namespace FoundrLink.Helpers
                 System.Web.Security.FormsAuthentication.SignOut();
             }
             catch { }
+        }
+
+        public static bool IsUserLoggedIn()
+        {
+            return EnsureActiveSessionValidated(HttpContext.Current);
+        }
+
+        public static int? GetCurrentUserId()
+        {
+            var ctx = HttpContext.Current;
+            if (!EnsureActiveSessionValidated(ctx))
+            {
+                return null;
+            }
+
+            if (ctx.Items[PendingSessionAuthKey] is PendingSessionAuth pending)
+            {
+                return pending.UserId;
+            }
+
+            if (ctx.Session?["UserId"] != null && int.TryParse(ctx.Session["UserId"].ToString(), out int id))
+            {
+                return id;
+            }
+
+            return null;
+        }
+
+        public static string GetCurrentUserName()
+        {
+            var ctx = HttpContext.Current;
+            if (ctx?.Items[PendingSessionAuthKey] is PendingSessionAuth pending)
+            {
+                return pending.FullName ?? "User";
+            }
+
+            return ctx?.Session?["FullName"]?.ToString() ?? "User";
+        }
+
+        public static string GetCurrentUserRole()
+        {
+            var ctx = HttpContext.Current;
+            if (!EnsureActiveSessionValidated(ctx))
+            {
+                return string.Empty;
+            }
+
+            if (ctx.Items[PendingSessionAuthKey] is PendingSessionAuth pending)
+            {
+                return pending.Role ?? string.Empty;
+            }
+
+            return ctx.Session?["Role"]?.ToString() ?? ctx.Session?["UserRole"]?.ToString() ?? string.Empty;
+        }
+
+        public static bool IsUserAdmin()
+        {
+            var ctx = HttpContext.Current;
+            if (!EnsureActiveSessionValidated(ctx))
+            {
+                return false;
+            }
+
+            string role = GetCurrentUserRole();
+            return string.Equals(role, "Admin", StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static string GetCurrentUserAvatar()
+        {
+            var ctx = HttpContext.Current;
+            if (ctx?.Items[PendingSessionAuthKey] is PendingSessionAuth pending)
+            {
+                return pending.AvatarUrl ?? string.Empty;
+            }
+
+            return ctx?.Session?["AvatarUrl"]?.ToString() ?? string.Empty;
+        }
+
+        public static void SetUserSession(int userId, string fullName, string email, string role, string avatarUrl)
+        {
+            var ctx = HttpContext.Current;
+            if (ctx?.Session == null)
+            {
+                return;
+            }
+
+            string oldSessionId = ctx.Session.SessionID;
+            if (!string.IsNullOrEmpty(oldSessionId))
+            {
+                HttpRuntime.Cache.Remove(SessionHandoffCachePrefix + HashToken(oldSessionId));
+            }
+
+            // ASVS V7.2: Rotate the server-side session ID and abandon the prior session to prevent session fixation.
+            var sessionIdManager = new SessionIDManager();
+            string newSessionId = sessionIdManager.CreateSessionID(ctx);
+            int guard = 0;
+            while (string.Equals(newSessionId, oldSessionId, StringComparison.Ordinal) && guard++ < 3)
+            {
+                newSessionId = sessionIdManager.CreateSessionID(ctx);
+            }
+
+            var authSnapshot = new PendingSessionAuth
+            {
+                UserId = userId,
+                FullName = fullName,
+                Email = email,
+                Role = role,
+                AvatarUrl = avatarUrl ?? string.Empty,
+                TargetSessionId = newSessionId
+            };
+
+            HttpRuntime.Cache.Insert(
+                SessionHandoffCachePrefix + HashToken(newSessionId),
+                authSnapshot,
+                null,
+                DateTime.UtcNow.AddMinutes(2),
+                Cache.NoSlidingExpiration,
+                CacheItemPriority.NotRemovable,
+                null);
+
+            ctx.Session.Clear();
+            ctx.Session.Abandon();
+
+            if (ctx.Response?.Cookies != null)
+            {
+                ctx.Response.Cookies.Remove("ASP.NET_SessionId");
+            }
+
+            try
+            {
+                sessionIdManager.SaveSessionID(ctx, newSessionId, out _, out _);
+            }
+            catch
+            {
+                var sessionCookie = new HttpCookie("ASP.NET_SessionId", newSessionId)
+                {
+                    HttpOnly = true,
+                    Path = "/",
+                    Secure = ctx.Request != null && ctx.Request.IsSecureConnection
+                };
+                ctx.Response?.Cookies.Set(sessionCookie);
+            }
+
+            ctx.Items[PendingSessionAuthKey] = authSnapshot;
+            ctx.Items.Remove(RequestSessionValidatedKey);
+        }
+
+        public static void Logout()
+        {
+            var ctx = HttpContext.Current;
+            if (ctx != null)
+            {
+                string currentSessionId = ctx.Session?.SessionID;
+                if (!string.IsNullOrEmpty(currentSessionId))
+                {
+                    HttpRuntime.Cache.Remove(SessionHandoffCachePrefix + HashToken(currentSessionId));
+                }
+
+                ctx.Items.Remove(PendingSessionAuthKey);
+                ctx.Items[RequestSessionValidatedKey] = false;
+            }
+
+            InvalidateSessionState(ctx);
         }
     }
 }

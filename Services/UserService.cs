@@ -26,11 +26,9 @@ namespace FoundrLink.Services
                 }
 
                 DataRow row = dt.Rows[0];
-                string status = row["Status"]?.ToString() ?? "Active";
+                string status = row["Status"]?.ToString();
 
-                if (string.Equals(status, "Inactive", StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(status, "Suspended", StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(status, "Banned", StringComparison.OrdinalIgnoreCase))
+                if (!SecurityHelper.IsAccountStatusActive(status))
                 {
                     return ServiceResult<User>.Fail("Your account has been deactivated or suspended. Please contact support.");
                 }

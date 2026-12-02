@@ -31,7 +31,8 @@ namespace FoundrLink.Tests
                 RunModerationTests,
                 RunFallbackStoreTests,
                 RunPasswordRecoveryTests,
-                RunDatabaseAndOopTests
+                RunDatabaseAndOopTests,
+                RunStateAndSecurityTests
             };
 
             foreach (var testSuite in tests)
@@ -328,6 +329,64 @@ namespace FoundrLink.Tests
                 IUserRepository repo = new UserRepository();
                 if (repo == null)
                     throw new Exception("UserRepository could not be assigned to IUserRepository.");
+            }, results);
+        }
+
+        private static void RunStateAndSecurityTests(List<TestResult> results)
+        {
+            ExecuteTest("Auth: Active account validation rejects inactive, suspended, banned, or missing roles", () =>
+            {
+                if (!SecurityHelper.TryExtractActiveRole("Active", " Admin ", out string normalizedRole) || normalizedRole != "Admin")
+                    throw new Exception("Expected Active Admin role to validate and trim cleanly.");
+
+                string[] blockedStatuses = { "Inactive", "Suspended", "Banned", "Deleted", "Pending", "", null };
+                foreach (var status in blockedStatuses)
+                {
+                    if (SecurityHelper.TryExtractActiveRole(status, "Admin", out _))
+                        throw new Exception($"Expected status '{status ?? "<null>"}' to fail closed.");
+                }
+
+                if (SecurityHelper.TryExtractActiveRole("Active", "", out _))
+                    throw new Exception("Expected blank role to fail closed.");
+            }, results);
+
+            ExecuteTest("Logging: SanitizeUrlForLogging redacts tokens and sensitive query values", () =>
+            {
+                string resetUrl = SecurityHelper.SanitizeUrlForLogging("/ResetPassword.aspx?token=supersecrettoken123&mode=email");
+                if (resetUrl.Contains("supersecrettoken123") || !resetUrl.Contains("token=[REDACTED]") || !resetUrl.Contains("mode=email"))
+                    throw new Exception("Unexpected reset URL sanitization output: " + resetUrl);
+
+                string safeUrl = SecurityHelper.SanitizeUrlForLogging("/StartupDetails.aspx?id=42&tab=team");
+                if (safeUrl != "/StartupDetails.aspx?id=42&tab=team")
+                    throw new Exception("Safe query parameters were unexpectedly modified: " + safeUrl);
+
+                string nestedUrl = SecurityHelper.SanitizeUrlForLogging("/Login.aspx?returnUrl=%2FResetPassword.aspx%3Ftoken%3Dleak999");
+                if (nestedUrl.Contains("leak999"))
+                    throw new Exception("Nested returnUrl leaked sensitive token: " + nestedUrl);
+            }, results);
+
+            ExecuteTest("Auth: Cache-backed login throttling locks out after 5 failures and clears on success", () =>
+            {
+                string email = "throttle-test-" + Guid.NewGuid().ToString("N") + "@ripaldesign.studio";
+                SecurityHelper.ClearFailedLoginAttempts(email);
+
+                if (SecurityHelper.IsLoginLockedOut(email, out _))
+                    throw new Exception("Expected clean account not to be locked out initially.");
+
+                for (int i = 1; i <= 4; i++)
+                {
+                    SecurityHelper.RecordFailedLoginAttempt(email, out bool lockedNow);
+                    if (lockedNow || SecurityHelper.IsLoginLockedOut(email, out _))
+                        throw new Exception($"Expected attempt {i} not to trigger lockout yet.");
+                }
+
+                SecurityHelper.RecordFailedLoginAttempt(email, out bool lockedOnFifth);
+                if (!lockedOnFifth || !SecurityHelper.IsLoginLockedOut(email, out int remainingMinutes) || remainingMinutes < 1)
+                    throw new Exception("Expected 5th failed attempt to trigger temporary lockout.");
+
+                SecurityHelper.ClearFailedLoginAttempts(email);
+                if (SecurityHelper.IsLoginLockedOut(email, out _))
+                    throw new Exception("Expected ClearFailedLoginAttempts to reset lockout state.");
             }, results);
         }
     }

@@ -31,7 +31,6 @@ namespace FoundrLink
             if (!IsPostBack)
             {
                 pnlNotice.Visible = false;
-                pnlDevResetLink.Visible = false;
             }
         }
 
@@ -40,7 +39,6 @@ namespace FoundrLink
             Page.Validate("vgForgot");
             if (!Page.IsValid) return;
 
-            pnlDevResetLink.Visible = false;
             pnlNotice.Visible = false;
 
             string email = txtEmail.Text.Trim();

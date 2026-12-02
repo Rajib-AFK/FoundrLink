@@ -19,10 +19,13 @@ namespace FoundrLink
 
         protected void Page_Init(object sender, EventArgs e)
         {
-            if (Context.User?.Identity?.IsAuthenticated == true || SecurityHelper.IsUserLoggedIn())
+            if (!SecurityHelper.IsUserLoggedIn())
             {
-                ViewStateUserKey = Session.SessionID;
+                Response.Redirect("~/Login.aspx?returnUrl=" + Server.UrlEncode(Request.RawUrl));
+                return;
             }
+
+            ViewStateUserKey = Session.SessionID;
         }
 
         protected void Page_Load(object sender, EventArgs e)

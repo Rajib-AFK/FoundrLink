@@ -118,14 +118,6 @@
                         </div>
                     </asp:Panel>
 
-                    <asp:Panel ID="pnlDevResetLink" runat="server" Visible="false" CssClass="alert alert-warning py-3 small mb-4">
-                        <div class="fw-bold mb-1"><i class="bi bi-gear-fill me-1"></i> Development Reset Link:</div>
-                        <div class="text-break">
-                            <asp:HyperLink ID="lnkDevReset" runat="server" CssClass="fw-semibold text-dark text-decoration-underline" />
-                        </div>
-                        <small class="text-muted d-block mt-1">Note: In production with SMTP configured, this link is delivered directly via email.</small>
-                    </asp:Panel>
-
                     <asp:Panel ID="pnlForm" runat="server">
                         <asp:ValidationSummary ID="vsForgot" runat="server" ValidationGroup="vgForgot" CssClass="alert alert-danger py-2 small mb-3" HeaderText="Please fix the following errors:" DisplayMode="BulletList" ForeColor="" />
 
