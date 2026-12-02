@@ -201,7 +201,7 @@
                         <div>
                             <div class="d-flex align-items-center gap-3 mb-3">
                                 <div class="fl-startup-logo-box">
-                                    <img src='<%# Eval("LogoUrl") %>' alt='<%# Eval("Name") %>' width="44" height="44" style="object-fit:cover; border-radius:8px;" onerror="this.src='https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=100';" />
+                                    <img src='<%# FoundrLink.Helpers.SecurityHelper.ResolveStartupLogoUrl(Eval("LogoUrl")) %>' alt='<%# Eval("Name") %>' width="44" height="44" style="object-fit:cover; border-radius:8px;" onerror="this.onerror=null;this.src='/Images/default-startup.svg';" />
                                 </div>
                                 <div class="flex-grow-1">
                                     <h5 class="fw-bold mb-0 text-dark" style="font-size: 1.15rem;"><%#: Eval("Name") %></h5>
@@ -233,7 +233,7 @@
 
                         <div class="pt-3 border-top d-flex justify-content-between align-items-center mt-3" style="border-color: #F1F5F9 !important;">
                             <div class="d-flex align-items-center gap-2">
-                                <img src='<%# Eval("FounderAvatar") %>' class="rounded-circle" width="34" height="34" style="object-fit:cover;" onerror="this.src='https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100';" />
+                                <img src='<%# FoundrLink.Helpers.SecurityHelper.ResolveAvatarUrl(Eval("FounderAvatar")) %>' class="rounded-circle" width="34" height="34" style="object-fit:cover;" onerror="this.onerror=null;this.src='/Images/default-avatar.svg';" />
                                 <div>
                                     <div class="fw-bold text-dark small" style="font-size: 0.82rem;"><%#: Eval("FounderName") %>, <%#: Eval("FounderTitle") %></div>
                                 </div>

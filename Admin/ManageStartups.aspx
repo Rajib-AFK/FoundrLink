@@ -137,7 +137,7 @@
                     <tr class="hover-bg-light">
                         <td class="fl-admin-td ps-4">
                             <div class="d-flex align-items-center gap-3">
-                                <img src='<%# Eval("LogoUrl") %>' class="rounded-3 border flex-shrink-0" width="38" height="38" style="object-fit:cover;" onerror="this.src='https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=100';" />
+                                <img src='<%# FoundrLink.Helpers.SecurityHelper.ResolveStartupLogoUrl(Eval("LogoUrl")) %>' class="rounded-3 border flex-shrink-0" width="38" height="38" style="object-fit:cover;" onerror="this.onerror=null;this.src='/Images/default-startup.svg';" />
                                 <div>
                                     <div class="fw-bold text-dark small"><%#: Eval("Name") %></div>
                                     <div class="text-muted small" style="font-size:0.72rem;"><%#: Eval("Tagline") %></div>
@@ -146,7 +146,7 @@
                         </td>
                         <td class="fl-admin-td">
                             <div class="d-flex align-items-center gap-2">
-                                <img src='<%# Eval("FounderAvatarUrl") %>' class="rounded-circle border flex-shrink-0" width="28" height="28" style="object-fit:cover;" onerror="this.src='https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100';" />
+                                <img src='<%# FoundrLink.Helpers.SecurityHelper.ResolveAvatarUrl(Eval("FounderAvatarUrl")) %>' class="rounded-circle border flex-shrink-0" width="28" height="28" style="object-fit:cover;" onerror="this.onerror=null;this.src='/Images/default-avatar.svg';" />
                                 <div>
                                     <div class="fw-bold text-dark small"><%#: Eval("FounderName") %></div>
                                     <div class="text-muted small" style="font-size:0.7rem;"><%#: Eval("FounderEmail") %></div>

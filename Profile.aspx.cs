@@ -109,10 +109,7 @@ namespace FoundrLink
                     ? profileUser.Company.Trim()
                     : (!string.IsNullOrEmpty(interestsRaw) ? interestsRaw : "Industry not specified");
 
-                if (!string.IsNullOrWhiteSpace(profileUser.AvatarUrl))
-                {
-                    imgAvatar.ImageUrl = profileUser.AvatarUrl.Trim();
-                }
+                imgAvatar.ImageUrl = SecurityHelper.ResolveAvatarUrl(profileUser.AvatarUrl);
 
                 string bioText = string.IsNullOrWhiteSpace(profileUser.Bio) ? "No bio provided yet." : profileUser.Bio;
                 litBio.Text = Server.HtmlEncode(bioText).Replace("\n", "<br/>");
@@ -213,10 +210,7 @@ namespace FoundrLink
                     DataRow sr = dtStartup.Rows[0];
                     int sId = Convert.ToInt32(sr["StartupId"]);
                     string logo = GetNonEmpty(sr["LogoUrl"], string.Empty);
-                    if (!string.IsNullOrEmpty(logo))
-                    {
-                        imgStartupLogo.ImageUrl = logo;
-                    }
+                    imgStartupLogo.ImageUrl = SecurityHelper.ResolveStartupLogoUrl(logo);
 
                     string web = GetNonEmpty(sr["WebsiteUrl"], string.Empty);
                     if (!string.IsNullOrEmpty(web) && _validationService.ValidateUrl(web, false, out _))

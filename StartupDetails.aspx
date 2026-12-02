@@ -34,7 +34,7 @@
             <div class="fl-card mb-4 p-4">
                 <div class="d-flex align-items-center gap-4 mb-3">
                     <div class="fl-startup-icon-box">
-                        <asp:Image ID="imgLogo" runat="server" Width="64" Height="64" style="object-fit:cover; border-radius:8px;" ImageUrl="https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=150" />
+                        <asp:Image ID="imgLogo" runat="server" Width="64" Height="64" style="object-fit:cover; border-radius:8px;" ImageUrl="~/Images/default-startup.svg" />
                     </div>
                     <div>
                         <div class="d-flex align-items-center gap-2 mb-1">

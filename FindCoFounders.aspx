@@ -177,7 +177,7 @@
                                 <div>
                                     <div class="d-flex align-items-center justify-content-between mb-3">
                                         <div class="d-flex align-items-center gap-3">
-                                            <img src='<%# Eval("AvatarUrl") %>' class="rounded-circle" width="52" height="52" style="object-fit:cover; flex-shrink: 0;" onerror="this.src='https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100';" />
+                                            <img src='<%# FoundrLink.Helpers.SecurityHelper.ResolveAvatarUrl(Eval("AvatarUrl")) %>' class="rounded-circle" width="52" height="52" style="object-fit:cover; flex-shrink: 0;" onerror="this.onerror=null;this.src='/Images/default-avatar.svg';" />
                                             <div>
                                                 <h6 class="fw-bold mb-0 text-dark" style="font-size: 1.05rem;"><%#: Eval("FullName") %></h6>
                                                 <div class="text-uppercase tracking-wider fw-bold" style="font-size: 0.68rem; margin-top: 2px; color: #0284C7; letter-spacing: 0.05em;">

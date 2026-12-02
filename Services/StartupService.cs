@@ -14,12 +14,12 @@ namespace FoundrLink.Services
         {
             string sql = @"
                 SELECT s.StartupId, s.Name, s.Tagline, s.Industry, s.Stage, 
-                       COALESCE(NULLIF(s.LogoUrl, ''), 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=100') AS LogoUrl, 
+                       COALESCE(NULLIF(s.LogoUrl, ''), '/Images/default-startup.svg') AS LogoUrl, 
                        s.ShortDescription, s.FullDescription, s.Problem, s.Solution, s.Commitment, s.FoundedYear,
                        s.TeamSize, s.FundingRaised, s.FundingGoal, s.MRR, s.RequiredSkills, s.Location, s.WebsiteUrl,
                        COALESCE(NULLIF(u.FullName, ''), 'Founder') AS FounderName, 
                        COALESCE(NULLIF(u.Title, ''), NULLIF(u.Role, ''), 'Founder') AS FounderTitle, 
-                       COALESCE(NULLIF(u.AvatarUrl, ''), 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100') AS FounderAvatar
+                       COALESCE(NULLIF(u.AvatarUrl, ''), '/Images/default-avatar.svg') AS FounderAvatar
                 FROM dbo.Startups s
                 LEFT JOIN dbo.Users u ON s.FounderId = u.UserId
                 WHERE s.Status IN ('Active', 'Approved', 'Published')";

@@ -82,16 +82,8 @@ namespace FoundrLink
             litTopbarUserName.Text = name;
             litTopbarRole.Text = role == "Founder" ? "Entrepreneur" : role;
 
-            if (!string.IsNullOrEmpty(avatar))
-            {
-                imgSidebarAvatar.ImageUrl = avatar;
-                imgTopbarAvatar.ImageUrl = avatar;
-            }
-            else
-            {
-                imgSidebarAvatar.ImageUrl = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80";
-                imgTopbarAvatar.ImageUrl = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80";
-            }
+            imgSidebarAvatar.ImageUrl = SecurityHelper.ResolveAvatarUrl(avatar);
+            imgTopbarAvatar.ImageUrl = SecurityHelper.ResolveAvatarUrl(avatar);
         }
 
         private void LoadUnreadBadges()

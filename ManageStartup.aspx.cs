@@ -254,7 +254,7 @@ namespace FoundrLink
             if (foundedYear == 0) foundedYear = DateTime.UtcNow.Year;
             string commitment = !string.IsNullOrEmpty(ddlCommitment.SelectedValue) ? ddlCommitment.SelectedValue : "Part-time / Equity";
 
-            string logoUrl = "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=200";
+            string logoUrl = SecurityHelper.DefaultStartupLogoPath;
             bool hasNewLogo = fuLogo.HasFile;
 
             if (fuLogo.HasFile)
@@ -390,7 +390,8 @@ namespace FoundrLink
                         string founderRole = dtUser.Rows.Count > 0 && dtUser.Rows[0]["Title"] != DBNull.Value && !string.IsNullOrWhiteSpace(dtUser.Rows[0]["Title"].ToString())
                             ? dtUser.Rows[0]["Title"].ToString()
                             : (dtUser.Rows.Count > 0 && dtUser.Rows[0]["Role"] != DBNull.Value && !string.IsNullOrWhiteSpace(dtUser.Rows[0]["Role"].ToString()) ? dtUser.Rows[0]["Role"].ToString() : "Founder");
-                        string founderAvatar = dtUser.Rows.Count > 0 && dtUser.Rows[0]["AvatarUrl"] != DBNull.Value ? dtUser.Rows[0]["AvatarUrl"].ToString() : "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150";
+                        string rawFounderAvatar = dtUser.Rows.Count > 0 && dtUser.Rows[0]["AvatarUrl"] != DBNull.Value ? dtUser.Rows[0]["AvatarUrl"].ToString() : string.Empty;
+                        string founderAvatar = SecurityHelper.ResolveAvatarUrl(rawFounderAvatar);
 
                         DbHelper.ExecuteNonQuery(@"
                             INSERT INTO dbo.TeamMembers (StartupId, UserId, Name, Role, AvatarUrl, JoinedDate)

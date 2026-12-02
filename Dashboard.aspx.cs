@@ -63,10 +63,7 @@ namespace FoundrLink
                         : (!string.IsNullOrWhiteSpace(role) ? role : "Add your role & headline in Settings");
 
                     string avatar = r["AvatarUrl"] != DBNull.Value ? r["AvatarUrl"].ToString() : string.Empty;
-                    if (!string.IsNullOrWhiteSpace(avatar))
-                    {
-                        imgHeroAvatar.ImageUrl = avatar;
-                    }
+                    imgHeroAvatar.ImageUrl = SecurityHelper.ResolveAvatarUrl(avatar);
 
                     if (r["ProfileCompletionPercentage"] != DBNull.Value)
                     {

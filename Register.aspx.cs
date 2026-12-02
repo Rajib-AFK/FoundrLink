@@ -101,7 +101,7 @@ namespace FoundrLink
                 if (regResult.Success && regResult.Data > 0)
                 {
                     int createdUserId = regResult.Data;
-                    string defaultAvatar = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80";
+                    string defaultAvatar = SecurityHelper.DefaultAvatarPath;
                     SecurityHelper.SetUserSession(createdUserId, fullName, email, role, defaultAvatar);
                     Response.Redirect("~/Dashboard.aspx");
                 }

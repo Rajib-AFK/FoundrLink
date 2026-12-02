@@ -51,7 +51,7 @@
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-4">
             <div class="d-flex align-items-center gap-4">
                 <div class="fl-startup-logo-box" style="width: 80px; height: 80px; border-radius: 14px;">
-                    <asp:Image ID="imgLogo" runat="server" Width="72" Height="72" style="object-fit:cover; border-radius:10px;" ImageUrl="https://images.unsplash.com/photo-1550751827-4bd374c3f58b?w=150" />
+                    <asp:Image ID="imgLogo" runat="server" Width="72" Height="72" style="object-fit:cover; border-radius:10px;" ImageUrl="~/Images/default-startup.svg" />
                 </div>
                 <div>
                     <h2 class="fw-bold mb-1 text-dark" style="font-size: 2rem; letter-spacing: -0.02em;">
@@ -111,7 +111,7 @@
                             <div class="col-md-6">
                                 <a href='<%# Eval("UserId") != DBNull.Value ? "Profile.aspx?id=" + Eval("UserId") : "#" %>' class="fl-team-member-card">
                                     <div class="d-flex align-items-center gap-3">
-                                        <img src='<%# Eval("AvatarUrl") %>' class="rounded-circle" width="46" height="46" style="object-fit:cover; flex-shrink: 0;" onerror="this.src='https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100';" />
+                                        <img src='<%# FoundrLink.Helpers.SecurityHelper.ResolveAvatarUrl(Eval("AvatarUrl")) %>' class="rounded-circle" width="46" height="46" style="object-fit:cover; flex-shrink: 0;" onerror="this.onerror=null;this.src='/Images/default-avatar.svg';" />
                                         <div>
                                             <div class="fw-bold text-dark small" style="font-size: 0.88rem;"><%#: Eval("Name") %></div>
                                             <div class="text-muted" style="font-size: 0.75rem;"><%#: Eval("Role") %></div>

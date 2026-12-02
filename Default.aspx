@@ -243,7 +243,7 @@
                                     <div class="fl-match-candidate">
                                         <div class="d-flex align-items-center justify-content-between mb-2">
                                             <a href='<%# "Profile.aspx?id=" + Eval("UserId") %>' class="d-flex align-items-center gap-3 text-decoration-none">
-                                                <img src='<%# Eval("AvatarUrl") %>' class="rounded-circle" width="40" height="40" style="object-fit:cover;" alt='<%# Eval("FullName") %>' onerror="this.src='https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100';" />
+                                                <img src='<%# FoundrLink.Helpers.SecurityHelper.ResolveAvatarUrl(Eval("AvatarUrl")) %>' class="rounded-circle" width="40" height="40" style="object-fit:cover;" alt='<%# Eval("FullName") %>' onerror="this.onerror=null;this.src='/Images/default-avatar.svg';" />
                                                 <div>
                                                     <div class="fw-bold text-dark small"><%#: Eval("FullName") %></div>
                                                     <div class="text-muted" style="font-size: 0.72rem;"><%#: Eval("Title") %></div>
@@ -290,7 +290,7 @@
                         <div class="col-md-4">
                             <div class="fl-raising-card">
                                 <div class="position-relative">
-                                    <img src='<%# Eval("LogoUrl") %>' alt='<%# Eval("Name") %>' class="fl-raising-img" onerror="this.src='https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=500';" />
+                                    <img src='<%# FoundrLink.Helpers.SecurityHelper.ResolveStartupLogoUrl(Eval("LogoUrl")) %>' alt='<%# Eval("Name") %>' class="fl-raising-img" onerror="this.onerror=null;this.src='/Images/default-startup.svg';" />
                                     <span class="fl-stage-badge">
                                         <%#: Eval("Stage") %>
                                     </span>

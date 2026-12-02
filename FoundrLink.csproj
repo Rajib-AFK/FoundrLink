@@ -105,6 +105,8 @@
     <Content Include="Admin\Reports.aspx" />
     <Content Include="Global.asax" />
     <Content Include="Images\.gitkeep" />
+    <Content Include="Images\default-avatar.svg" />
+    <Content Include="Images\default-startup.svg" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Global.asax.cs">

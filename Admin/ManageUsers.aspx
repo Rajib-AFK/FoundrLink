@@ -130,7 +130,7 @@
                     <tr class="hover-bg-light">
                         <td class="fl-admin-td ps-4">
                             <div class="d-flex align-items-center gap-3">
-                                <img src='<%# Eval("AvatarUrl") %>' class="rounded-circle border flex-shrink-0" width="34" height="34" style="object-fit:cover;" onerror="this.src='https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100';" />
+                                <img src='<%# FoundrLink.Helpers.SecurityHelper.ResolveAvatarUrl(Eval("AvatarUrl")) %>' class="rounded-circle border flex-shrink-0" width="34" height="34" style="object-fit:cover;" onerror="this.onerror=null;this.src='/Images/default-avatar.svg';" />
                                 <div class="fw-bold text-dark small"><%#: Eval("FullName") %></div>
                             </div>
                         </td>

@@ -157,9 +157,7 @@ namespace FoundrLink
                     litActivePartnerRole.Text = string.IsNullOrEmpty(company) ? role : $"{role} @ {company}";
 
                     string avatar = r["AvatarUrl"] != DBNull.Value ? r["AvatarUrl"].ToString() : string.Empty;
-                    imgActivePartner.ImageUrl = !string.IsNullOrEmpty(avatar)
-                        ? avatar
-                        : "https://images.unsplash.com/photo-1580489944761-15a19d654956?w=100";
+                    imgActivePartner.ImageUrl = SecurityHelper.ResolveAvatarUrl(avatar);
                     lnkViewProfile.HRef = "Profile.aspx?id=" + ActivePartnerId;
                     lnkViewProfile.Visible = true;
                     pnlComposer.Visible = true;

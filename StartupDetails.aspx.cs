@@ -95,10 +95,7 @@ namespace FoundrLink
                     litFounder.Text = GetNonEmpty(r["FounderName"], "Founder") + " (Founder)";
 
                     string logo = GetNonEmpty(r["LogoUrl"], string.Empty);
-                    if (!string.IsNullOrEmpty(logo))
-                    {
-                        imgLogo.ImageUrl = logo;
-                    }
+                    imgLogo.ImageUrl = SecurityHelper.ResolveStartupLogoUrl(logo);
 
                     string fullDesc = GetNonEmpty(r["FullDescription"], string.Empty);
                     litAbout.Text = !string.IsNullOrEmpty(fullDesc) ? fullDesc : GetNonEmpty(r["ShortDescription"], "No description provided yet.");

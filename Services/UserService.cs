@@ -66,7 +66,7 @@ namespace FoundrLink.Services
                 }
 
                 string passwordHash = SecurityHelper.HashPassword(password);
-                string defaultAvatar = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80";
+                string defaultAvatar = SecurityHelper.DefaultAvatarPath;
                 int createdUserId = 0;
 
                 DbHelper.ExecuteInTransaction((conn, tx) =>
@@ -144,7 +144,7 @@ namespace FoundrLink.Services
                 string insertSql = @"
                     INSERT INTO dbo.Users (FullName, Email, PasswordHash, Role, IsVerified, Status, AvatarUrl, CreatedAt, UpdatedAt)
                     OUTPUT INSERTED.UserId
-                    VALUES (@FullName, @Email, @Hash, @Role, @Verified, 'Active', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100', SYSUTCDATETIME(), SYSUTCDATETIME());";
+                    VALUES (@FullName, @Email, @Hash, @Role, @Verified, 'Active', @AvatarUrl, SYSUTCDATETIME(), SYSUTCDATETIME());";
 
                 SqlParameter[] p = new SqlParameter[]
                 {
@@ -152,7 +152,8 @@ namespace FoundrLink.Services
                     new SqlParameter("@Email", email.Trim()),
                     new SqlParameter("@Hash", passHash),
                     new SqlParameter("@Role", role.Trim()),
-                    new SqlParameter("@Verified", isVerified ? 1 : 0)
+                    new SqlParameter("@Verified", isVerified ? 1 : 0),
+                    new SqlParameter("@AvatarUrl", SecurityHelper.DefaultAvatarPath)
                 };
 
                 object newId = DbHelper.ExecuteScalar(insertSql, p);

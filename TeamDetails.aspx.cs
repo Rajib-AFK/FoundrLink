@@ -89,10 +89,7 @@ namespace FoundrLink
                 litTeamSize.Text = teamSize + (teamSize == 1 ? " Member" : " Members");
 
                 string logo = GetNonEmpty(sr["LogoUrl"], string.Empty);
-                if (!string.IsNullOrEmpty(logo))
-                {
-                    imgLogo.ImageUrl = logo;
-                }
+                imgLogo.ImageUrl = SecurityHelper.ResolveStartupLogoUrl(logo);
 
                 string fullDesc = GetNonEmpty(sr["FullDescription"], string.Empty);
                 litAbout.Text = !string.IsNullOrEmpty(fullDesc) ? fullDesc : GetNonEmpty(sr["ShortDescription"], "No company overview added yet.");

@@ -75,6 +75,107 @@ namespace FoundrLink.Helpers
             return false;
         }
 
+        public const string DefaultAvatarPath = "/Images/default-avatar.svg";
+        public const string DefaultStartupLogoPath = "/Images/default-startup.svg";
+
+        private static readonly string[] KnownDefaultAvatarPrefixes =
+        {
+            "https://images.unsplash.com/photo-1534528741775-53994a69daeb",
+            "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e",
+            "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d",
+            "https://images.unsplash.com/photo-1500648767791-00dcc994a43e",
+            "https://images.unsplash.com/photo-1580489944761-15a19d654956",
+            "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde",
+            "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61",
+            "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2"
+        };
+
+        private static readonly string[] KnownDefaultStartupLogoPrefixes =
+        {
+            "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe",
+            "https://images.unsplash.com/photo-1542601906990-b4d3fb778b09",
+            "https://images.unsplash.com/photo-1550751827-4bd374c3f58b",
+            "https://images.unsplash.com/photo-1551288049-bebda4e38f71",
+            "https://images.unsplash.com/photo-1559526324-4b87b5e36e44"
+        };
+
+        /// <summary>
+        /// Resolves a user avatar URL to a valid local path or user-supplied URL,
+        /// falling back to the local placeholder for empty values or legacy default Unsplash URLs.
+        /// </summary>
+        public static string ResolveAvatarUrl(object rawUrl)
+        {
+            return ResolveSafeImageUrl(rawUrl, DefaultAvatarPath, KnownDefaultAvatarPrefixes);
+        }
+
+        /// <summary>
+        /// Resolves a startup logo URL to a valid local path or user-supplied URL,
+        /// falling back to the local placeholder for empty values or legacy default Unsplash URLs.
+        /// </summary>
+        public static string ResolveStartupLogoUrl(object rawUrl)
+        {
+            return ResolveSafeImageUrl(rawUrl, DefaultStartupLogoPath, KnownDefaultStartupLogoPrefixes);
+        }
+
+        private static string ResolveSafeImageUrl(object rawUrl, string defaultPath, string[] legacyPrefixes)
+        {
+            string value = rawUrl?.ToString()?.Trim();
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return ToAppAbsoluteImagePath(defaultPath);
+            }
+
+            foreach (string prefix in legacyPrefixes)
+            {
+                if (value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    return ToAppAbsoluteImagePath(defaultPath);
+                }
+            }
+
+            if (value.StartsWith("~/", StringComparison.Ordinal) ||
+                (value.StartsWith("/", StringComparison.Ordinal) && !value.StartsWith("//", StringComparison.Ordinal)) ||
+                value.StartsWith("Images/", StringComparison.OrdinalIgnoreCase) ||
+                value.StartsWith("Content/", StringComparison.OrdinalIgnoreCase))
+            {
+                return ToAppAbsoluteImagePath(value);
+            }
+
+            if (Uri.TryCreate(value, UriKind.Absolute, out Uri parsed) &&
+                (string.Equals(parsed.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(parsed.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)))
+            {
+                return value;
+            }
+
+            return ToAppAbsoluteImagePath(defaultPath);
+        }
+
+        private static string ToAppAbsoluteImagePath(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                return DefaultAvatarPath;
+            }
+
+            string normalized = path.Trim();
+            if (normalized.StartsWith("~/", StringComparison.Ordinal))
+            {
+                return HttpContext.Current != null
+                    ? VirtualPathUtility.ToAbsolute(normalized)
+                    : "/" + normalized.Substring(2);
+            }
+
+            if (!normalized.StartsWith("/", StringComparison.Ordinal))
+            {
+                normalized = "/" + normalized;
+            }
+
+            return HttpContext.Current != null && normalized.StartsWith("/", StringComparison.Ordinal)
+                ? VirtualPathUtility.ToAbsolute("~" + normalized)
+                : normalized;
+        }
+
         /// <summary>
         /// Validates that an uploaded file is a genuine image within size limits.
         /// Checks extension, MIME type, magic bytes, and parses through GDI+ when applicable.

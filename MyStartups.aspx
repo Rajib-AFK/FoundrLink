@@ -111,9 +111,9 @@
             <div class="fl-startup-card">
                 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
                     <div class="d-flex align-items-start gap-3">
-                        <img src='<%# !string.IsNullOrEmpty(Eval("LogoUrl")?.ToString()) ? Eval("LogoUrl") : "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=100" %>' 
+                        <img src='<%# FoundrLink.Helpers.SecurityHelper.ResolveStartupLogoUrl(Eval("LogoUrl")) %>' 
                              class="fl-startup-logo" 
-                             onerror="this.src='https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=100';" />
+                             onerror="this.onerror=null;this.src='/Images/default-startup.svg';" />
                         <div>
                             <div class="d-flex align-items-center gap-2 mb-1">
                                 <h5 class="fw-bold text-dark mb-0"><%#: Eval("Name") %></h5>

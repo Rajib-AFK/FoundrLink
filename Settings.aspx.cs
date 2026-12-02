@@ -69,9 +69,7 @@ namespace FoundrLink
                         ddlRole.SelectedValue = role;
                     }
 
-                    imgAvatarPreview.ImageUrl = !string.IsNullOrEmpty(txtAvatarUrl.Text) 
-                        ? txtAvatarUrl.Text 
-                        : "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120";
+                    imgAvatarPreview.ImageUrl = SecurityHelper.ResolveAvatarUrl(txtAvatarUrl.Text);
                 }
 
                 // Load Founder Profile preferences
@@ -301,7 +299,7 @@ namespace FoundrLink
                 Session["Email"] = email;
                 if (!string.IsNullOrEmpty(avatarUrl)) Session["AvatarUrl"] = avatarUrl;
 
-                imgAvatarPreview.ImageUrl = !string.IsNullOrEmpty(avatarUrl) ? avatarUrl : "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120";
+                imgAvatarPreview.ImageUrl = SecurityHelper.ResolveAvatarUrl(avatarUrl);
 
                 litAlertSuccess.Text = "Your profile information and photo have been saved successfully.";
                 pnlAlertSuccess.Visible = true;

@@ -43,7 +43,7 @@
     <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
         <h1 class="fw-bold fs-2 text-dark mb-0" style="letter-spacing: -0.02em;">Reports & Categories</h1>
         <div class="d-flex align-items-center gap-2">
-            <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&auto=format&fit=crop&q=80" class="rounded-circle border" width="38" height="38" style="object-fit:cover;" />
+            <img src="<%= ResolveUrl("~/Images/default-avatar.svg") %>" alt="Administrator Avatar" class="rounded-circle border" width="38" height="38" style="object-fit:cover;" />
         </div>
     </div>
 

@@ -91,7 +91,7 @@ namespace FoundrLink.Helpers
                     { "Title", "Platform Administrator" },
                     { "Location", "Mumbai, India" },
                     { "Bio", "Platform administrator managing system integrity and verification." },
-                    { "AvatarUrl", "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100" },
+                    { "AvatarUrl", SecurityHelper.DefaultAvatarPath },
                     { "Status", "Active" },
                     { "IsVerified", true }
                 },
@@ -104,7 +104,7 @@ namespace FoundrLink.Helpers
                     { "Title", "Founder & CEO" },
                     { "Location", "Bangalore, India" },
                     { "Bio", "Building next-generation B2B SaaS platform." },
-                    { "AvatarUrl", "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100" },
+                    { "AvatarUrl", SecurityHelper.DefaultAvatarPath },
                     { "Status", "Active" },
                     { "IsVerified", true }
                 },
@@ -117,7 +117,7 @@ namespace FoundrLink.Helpers
                     { "Title", "Chief Technology Officer" },
                     { "Location", "San Francisco, CA" },
                     { "Bio", "Full-stack cloud architect specializing in distributed microservices." },
-                    { "AvatarUrl", "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100" },
+                    { "AvatarUrl", SecurityHelper.DefaultAvatarPath },
                     { "Status", "Active" },
                     { "IsVerified", true }
                 },
@@ -130,7 +130,7 @@ namespace FoundrLink.Helpers
                     { "Title", "Angel Investor & Mentor" },
                     { "Location", "Singapore" },
                     { "Bio", "Early-stage angel investor backing ambitious fintech and enterprise AI founders." },
-                    { "AvatarUrl", "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100" },
+                    { "AvatarUrl", SecurityHelper.DefaultAvatarPath },
                     { "Status", "Active" },
                     { "IsVerified", true }
                 }

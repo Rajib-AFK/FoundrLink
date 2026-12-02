@@ -80,7 +80,7 @@
             <div class="fl-req-card">
                 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
                     <div class="d-flex align-items-start gap-3">
-                        <img src='<%# Eval("PartnerAvatar") %>' class="rounded-circle" width="48" height="48" style="object-fit:cover; background:#E2E8F0;" onerror="this.src='https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100';" />
+                        <img src='<%# FoundrLink.Helpers.SecurityHelper.ResolveAvatarUrl(Eval("PartnerAvatar")) %>' class="rounded-circle" width="48" height="48" style="object-fit:cover; background:#E2E8F0;" onerror="this.onerror=null;this.src='/Images/default-avatar.svg';" />
                         <div>
                             <div class="d-flex align-items-center gap-2 mb-1">
                                 <a href='<%# "Profile.aspx?id=" + Eval("PartnerUserId") %>' class="fw-bold text-dark text-decoration-none fs-6">

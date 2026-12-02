@@ -1016,3 +1016,9 @@ body.fl-sidebar-open {
     }
 }
 
+/* Keep ASP.NET BulletList ValidationSummary alerts compact without trailing list spacing */
+.alert ul:last-child {
+    margin-bottom: 0;
+}
+
+

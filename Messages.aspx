@@ -133,7 +133,7 @@
                     <ItemTemplate>
                         <a href='<%# "Messages.aspx?partnerId=" + Eval("PartnerUserId") %>' class='<%# "fl-conversation-item " + (Convert.ToInt32(Eval("PartnerUserId")) == ActivePartnerId ? "active" : "") %>'>
                             <div class="position-relative">
-                                <img src='<%# Eval("AvatarUrl") %>' class="rounded-circle" width="44" height="44" style="object-fit:cover; flex-shrink: 0;" onerror="this.src='https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100';" />
+                                <img src='<%# FoundrLink.Helpers.SecurityHelper.ResolveAvatarUrl(Eval("AvatarUrl")) %>' class="rounded-circle" width="44" height="44" style="object-fit:cover; flex-shrink: 0;" onerror="this.onerror=null;this.src='/Images/default-avatar.svg';" />
                             </div>
                             <div class="flex-grow-1 overflow-hidden">
                                 <div class="d-flex justify-content-between align-items-center mb-1">
@@ -161,7 +161,7 @@
             <!-- Header Bar -->
             <div class="p-3 bg-white border-bottom d-flex justify-content-between align-items-center px-4" style="border-color: #E2E8F0 !important;">
                 <div class="d-flex align-items-center gap-3">
-                    <asp:Image ID="imgActivePartner" runat="server" CssClass="rounded-circle" Width="44" height="44" style="object-fit:cover;" ImageUrl="https://images.unsplash.com/photo-1580489944761-15a19d654956?w=100" />
+                    <asp:Image ID="imgActivePartner" runat="server" CssClass="rounded-circle" Width="44" height="44" style="object-fit:cover;" ImageUrl="~/Images/default-avatar.svg" />
                     <div>
                         <div class="fw-bold text-dark mb-0 lh-1" style="font-size: 0.95rem;">
                             <asp:Literal ID="litActivePartnerName" runat="server" Mode="Encode" Text="No Conversation Selected" />

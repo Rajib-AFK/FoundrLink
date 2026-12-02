@@ -98,7 +98,7 @@
     <div class="fl-welcome-hero d-flex flex-wrap align-items-center justify-content-between gap-4">
         <div class="d-flex align-items-center gap-4">
             <div class="fl-avatar-edit-wrapper">
-                <asp:Image ID="imgHeroAvatar" runat="server" CssClass="fl-avatar-lg" ImageUrl="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150" />
+                <asp:Image ID="imgHeroAvatar" runat="server" CssClass="fl-avatar-lg" ImageUrl="~/Images/default-avatar.svg" />
                 <a href="Settings.aspx" class="fl-avatar-edit-badge" title="Edit Profile">
                     <i class="bi bi-pencil-fill"></i>
                 </a>
@@ -264,7 +264,7 @@
                         <ItemTemplate>
                             <div class="d-flex align-items-center justify-content-between p-1">
                                 <a href='<%# "Profile.aspx?id=" + Eval("UserId") %>' class="d-flex align-items-center gap-3 text-decoration-none">
-                                    <img src='<%# Eval("AvatarUrl") %>' class="rounded-circle" width="38" height="38" style="object-fit:cover; background:#E2E8F0;" onerror="this.src='https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100';" />
+                                    <img src='<%# FoundrLink.Helpers.SecurityHelper.ResolveAvatarUrl(Eval("AvatarUrl")) %>' class="rounded-circle" width="38" height="38" style="object-fit:cover; background:#E2E8F0;" onerror="this.onerror=null;this.src='/Images/default-avatar.svg';" />
                                     <div>
                                         <div class="fw-bold small text-dark"><%#: Eval("FullName") %></div>
                                         <div class="text-muted" style="font-size: 0.74rem;"><%#: Eval("Role") %></div>

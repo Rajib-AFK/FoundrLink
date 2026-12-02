@@ -83,7 +83,7 @@
 
                 <div class="fl-user-badge d-flex align-items-center justify-content-between">
                     <div class="d-flex align-items-center gap-2 flex-grow-1">
-                        <asp:Image ID="imgAdminAvatar" runat="server" CssClass="fl-avatar-sm" ImageUrl="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&auto=format&fit=crop&q=80" />
+                        <asp:Image ID="imgAdminAvatar" runat="server" CssClass="fl-avatar-sm" ImageUrl="~/Images/default-avatar.svg" />
                         <div class="overflow-hidden">
                             <div class="fw-bold text-truncate small">
                                 <asp:Literal ID="litAdminName" runat="server" Mode="Encode" Text="System Admin" />
