@@ -107,7 +107,7 @@
 
                 <!-- Profile Photo Upload Section -->
                 <div class="d-flex flex-wrap align-items-center gap-4 mb-4 p-3 bg-light rounded-3 border">
-                    <asp:Image ID="imgAvatarPreview" runat="server" CssClass="rounded-circle border shadow-sm" Width="80" Height="80" style="object-fit: cover; flex-shrink: 0;" ImageUrl="~/Images/default-avatar.png" />
+                    <asp:Image ID="imgAvatarPreview" runat="server" CssClass="rounded-circle border shadow-sm" Width="80" Height="80" style="object-fit: cover; flex-shrink: 0;" ImageUrl="~/Images/default-avatar.svg" />
                     <div class="flex-grow-1" style="min-width: 240px;">
                         <label class="form-label small fw-semibold text-dark mb-1">Profile Photo</label>
                         <asp:FileUpload ID="fuAvatar" runat="server" CssClass="form-control form-control-sm mb-1" accept=".jpg,.jpeg,.png,.webp,.gif" />

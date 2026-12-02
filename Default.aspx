@@ -113,6 +113,28 @@
             color: #64748B;
             font-size: 1.5rem;
         }
+        .fl-match-score-top {
+            color: #059669;
+            font-size: 0.78rem;
+        }
+        .fl-match-score-alt {
+            color: #64748B;
+            font-size: 0.78rem;
+        }
+        .fl-match-bar-top {
+            width: 98%;
+            background-color: #059669;
+            border-radius: 4px;
+        }
+        .fl-match-bar-alt {
+            width: 84%;
+            background-color: #CBD5E1;
+            border-radius: 4px;
+        }
+        .fl-raising-bar {
+            background-color: #059669;
+            border-radius: 4px;
+        }
     </style>
 </asp:Content>
 
@@ -249,12 +271,12 @@
                                                     <div class="text-muted" style="font-size: 0.72rem;"><%#: Eval("Title") %></div>
                                                 </div>
                                             </a>
-                                            <span class="small fw-bold" style='<%# Container.ItemIndex == 0 ? "color: #059669; font-size: 0.78rem;" : "color: #64748B; font-size: 0.78rem;" %>'>
+                                            <span class='<%# "small fw-bold " + (Container.ItemIndex == 0 ? "fl-match-score-top" : "fl-match-score-alt") %>'>
                                                 <%# Container.ItemIndex == 0 ? "98% Match" : "84% Match" %>
                                             </span>
                                         </div>
                                         <div class="progress mb-3" style="height: 5px; background-color: #E2E8F0; border-radius: 4px;">
-                                            <div class="progress-bar" style='<%# "width: " + (Container.ItemIndex == 0 ? "98" : "84") + "%; background-color: " + (Container.ItemIndex == 0 ? "#059669" : "#CBD5E1") + "; border-radius: 4px;" %>'></div>
+                                            <div class='<%# "progress-bar " + (Container.ItemIndex == 0 ? "fl-match-bar-top" : "fl-match-bar-alt") %>'></div>
                                         </div>
                                         <div class="d-flex flex-wrap gap-2">
                                             <%# FormatCandidateSkills(Eval("Skills")) %>
@@ -314,7 +336,7 @@
                                             <span class="fw-bold" style="color: #006591;"><%# FormatCurrency(Eval("FundingRaised")) %></span>
                                         </div>
                                         <div class="progress" style="height: 4px; background-color: #E2E8F0; border-radius: 4px;">
-                                            <div class="progress-bar" style='<%# "width:" + CalculateProgress(Eval("FundingRaised"), Eval("FundingGoal")) + "%; background-color: #059669; border-radius: 4px;" %>'></div>
+                                            <asp:Panel runat="server" CssClass="progress-bar fl-raising-bar" Width='<%# System.Web.UI.WebControls.Unit.Percentage(CalculateProgress(Eval("FundingRaised"), Eval("FundingGoal"))) %>' />
                                         </div>
                                     </div>
 
