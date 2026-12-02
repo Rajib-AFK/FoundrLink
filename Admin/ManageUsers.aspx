@@ -40,6 +40,14 @@
             color: #FFFFFF;
             border-color: #0F172A;
         }
+        .fl-user-status-active {
+            background: #DCFCE7;
+            color: #15803D;
+        }
+        .fl-user-status-inactive {
+            background: #F1F5F9;
+            color: #475569;
+        }
     </style>
 </asp:Content>
 
@@ -144,7 +152,7 @@
                             <%#: Eval("CreatedAt", "{0:MMM dd, yyyy}") %>
                         </td>
                         <td class="fl-admin-td">
-                            <span class='<%# Eval("Status").ToString() == "Active" ? "badge rounded-pill px-3 py-1 fw-semibold small" : "badge rounded-pill px-3 py-1 fw-semibold small" %>' style='<%# Eval("Status").ToString() == "Active" ? "background:#DCFCE7; color:#15803D;" : "background:#F1F5F9; color:#475569;" %>'>
+                            <span class='<%# Convert.ToString(Eval("Status")) == "Active" ? "badge rounded-pill px-3 py-1 fw-semibold small fl-user-status-active" : "badge rounded-pill px-3 py-1 fw-semibold small fl-user-status-inactive" %>'>
                                 <%#: Eval("Status") %>
                             </span>
                         </td>
