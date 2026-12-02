@@ -93,7 +93,7 @@
                             <div class="text-muted small mb-2" style="font-size: 0.8rem;">
                                 <%#: Eval("PartnerTitle") %> &bull; 
                                 <span class="badge bg-light text-secondary border me-1"><%#: Eval("ReqTypeLabel") %></span>
-                                <%# Convert.ToInt32(Eval("StartupId")) > 0 ? "Startup: <strong><a href='StartupDetails.aspx?id=" + Eval("StartupId") + "' class='text-dark text-decoration-none'>" + Server.HtmlEncode(Eval("StartupName").ToString()) + "</a></strong>" : "<span>Direct Co-Founder Invitation</span>" %>
+                                <%# Convert.ToInt32(Eval("StartupId")) > 0 ? "Startup: <strong><a href='StartupDetails.aspx?id=" + Eval("StartupId") + "' class='text-dark text-decoration-none'>" + Server.HtmlEncode(Convert.ToString(Eval("StartupName"))) + "</a></strong>" : "<span>Direct Co-Founder Invitation</span>" %>
                             </div>
                             <div class="p-3 bg-light rounded-3 text-secondary small" style="max-width: 650px; line-height: 1.55; border: 1px solid #F1F5F9;">
                                 <%#: Eval("Message") %>

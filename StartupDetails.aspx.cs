@@ -12,10 +12,14 @@ namespace FoundrLink
     {
         private static readonly string[] PermittedReportCategories = { "Spam", "Suspicious Activity", "Content Violation", "Inappropriate Content", "Other" };
         private readonly IValidationService _validationService = new ValidationService();
-        private int _startupId = 1;
+        private int _startupId
+        {
+            get => ViewState["StartupId"] != null ? (int)ViewState["StartupId"] : 0;
+            set => ViewState["StartupId"] = value;
+        }
         private int _founderId
         {
-            get => ViewState["FounderId"] != null ? (int)ViewState["FounderId"] : 1;
+            get => ViewState["FounderId"] != null ? (int)ViewState["FounderId"] : 0;
             set => ViewState["FounderId"] = value;
         }
 
@@ -27,25 +31,42 @@ namespace FoundrLink
                 return;
             }
 
-            if (!string.IsNullOrEmpty(Request.QueryString["id"]) && int.TryParse(Request.QueryString["id"], out int sId))
-            {
-                _startupId = sId;
-            }
-            else
-            {
-                object firstId = DbHelper.ExecuteScalar("SELECT TOP 1 StartupId FROM dbo.Startups WHERE Status IN ('Active', 'Approved', 'Published') ORDER BY StartupId ASC");
-                if (firstId != null && firstId != DBNull.Value)
-                {
-                    _startupId = Convert.ToInt32(firstId);
-                }
-            }
-
-            lnkTeamDetails.HRef = "TeamDetails.aspx?id=" + _startupId;
-
             if (!IsPostBack)
             {
+                if (!string.IsNullOrEmpty(Request.QueryString["id"]))
+                {
+                    if (!int.TryParse(Request.QueryString["id"], out int sId) || sId <= 0)
+                    {
+                        Response.Redirect("~/ExploreStartups.aspx");
+                        return;
+                    }
+                    _startupId = sId;
+                }
+                else
+                {
+                    object firstId = DbHelper.ExecuteScalar("SELECT TOP 1 StartupId FROM dbo.Startups WHERE Status IN ('Active', 'Approved', 'Published') ORDER BY StartupId ASC");
+                    if (firstId != null && firstId != DBNull.Value)
+                    {
+                        _startupId = Convert.ToInt32(firstId);
+                    }
+                }
+
+                if (_startupId <= 0)
+                {
+                    Response.Redirect("~/ExploreStartups.aspx");
+                    return;
+                }
+
+                lnkTeamDetails.HRef = "TeamDetails.aspx?id=" + _startupId;
                 LoadStartupDetails();
             }
+        }
+
+        private static string GetNonEmpty(object value, string fallback)
+        {
+            if (value == null || value == DBNull.Value) return fallback;
+            string s = value.ToString().Trim();
+            return string.IsNullOrEmpty(s) ? fallback : s;
         }
 
         private void LoadStartupDetails()
@@ -67,33 +88,34 @@ namespace FoundrLink
                     DataRow r = dt.Rows[0];
                     _founderId = Convert.ToInt32(r["FounderId"]);
 
-                    litStartupName.Text = r["Name"]?.ToString();
-                    litStageBadge.Text = r["Stage"]?.ToString();
-                    litTagline.Text = r["Tagline"]?.ToString();
-                    litIndustry.Text = r["Industry"]?.ToString();
-                    litFounder.Text = r["FounderName"]?.ToString() + " (Founder)";
+                    litStartupName.Text = GetNonEmpty(r["Name"], "Untitled Startup");
+                    litStageBadge.Text = GetNonEmpty(r["Stage"], "N/A");
+                    litTagline.Text = GetNonEmpty(r["Tagline"], string.Empty);
+                    litIndustry.Text = GetNonEmpty(r["Industry"], "Industry not specified");
+                    litFounder.Text = GetNonEmpty(r["FounderName"], "Founder") + " (Founder)";
 
-                    string logo = r["LogoUrl"]?.ToString();
+                    string logo = GetNonEmpty(r["LogoUrl"], string.Empty);
                     if (!string.IsNullOrEmpty(logo))
                     {
                         imgLogo.ImageUrl = logo;
                     }
 
-                    string fullDesc = r["FullDescription"]?.ToString();
-                    litAbout.Text = !string.IsNullOrEmpty(fullDesc) ? fullDesc : r["ShortDescription"]?.ToString();
+                    string fullDesc = GetNonEmpty(r["FullDescription"], string.Empty);
+                    litAbout.Text = !string.IsNullOrEmpty(fullDesc) ? fullDesc : GetNonEmpty(r["ShortDescription"], "No description provided yet.");
 
-                    string problem = r["Problem"]?.ToString();
-                    litProblem.Text = !string.IsNullOrWhiteSpace(problem) ? problem : (r["Tagline"]?.ToString() ?? "Problem statement in development.");
+                    string problem = GetNonEmpty(r["Problem"], string.Empty);
+                    litProblem.Text = !string.IsNullOrEmpty(problem) ? problem : GetNonEmpty(r["Tagline"], "No problem statement provided yet.");
 
-                    string solution = r["Solution"]?.ToString();
-                    litSolution.Text = !string.IsNullOrWhiteSpace(solution) ? solution : (r["ShortDescription"]?.ToString() ?? "Solution architecture in development.");
+                    string solution = GetNonEmpty(r["Solution"], string.Empty);
+                    litSolution.Text = !string.IsNullOrEmpty(solution) ? solution : GetNonEmpty(r["ShortDescription"], "No solution summary provided yet.");
 
-                    litMetaIndustry.Text = r["Industry"]?.ToString() ?? "Technology";
-                    litMetaStage.Text = r["Stage"]?.ToString() ?? "Early Stage";
-                    litMetaFounded.Text = r["FoundedYear"]?.ToString() ?? DateTime.Now.Year.ToString();
-                    litMetaTeamSize.Text = (r["TeamSize"]?.ToString() ?? "1") + " Members";
-                    litMetaLocation.Text = r["Location"]?.ToString() ?? "Remote";
-                    litMetaCommitment.Text = r["Commitment"]?.ToString() ?? "Full-time / Equity";
+                    litMetaIndustry.Text = GetNonEmpty(r["Industry"], "Industry not specified");
+                    litMetaStage.Text = GetNonEmpty(r["Stage"], "N/A");
+                    litMetaFounded.Text = r["FoundedYear"] != DBNull.Value ? r["FoundedYear"].ToString() : "-";
+                    int tSize = r["TeamSize"] != DBNull.Value ? Convert.ToInt32(r["TeamSize"]) : 1;
+                    litMetaTeamSize.Text = tSize + (tSize == 1 ? " Member" : " Members");
+                    litMetaLocation.Text = GetNonEmpty(r["Location"], "Location not specified");
+                    litMetaCommitment.Text = GetNonEmpty(r["Commitment"], "Not specified");
 
                     int? currentUserId = SecurityHelper.GetCurrentUserId();
                     if (currentUserId.HasValue)
@@ -367,7 +389,7 @@ namespace FoundrLink
                 }
 
                 string reportCode = "#RPT-" + Guid.NewGuid().ToString("N").Substring(0, 6).ToUpper();
-                string priority = (category == "Suspicious Activity" || category == "Content Violation") ? "High" : "Normal";
+                string priority = (category == "Suspicious Activity" || category == "Content Violation" || category == "Inappropriate Content") ? "High" : "Medium";
 
                 string insertSql = @"
                     INSERT INTO dbo.ModerationReports 

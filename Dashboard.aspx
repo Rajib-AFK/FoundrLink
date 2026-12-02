@@ -99,16 +99,16 @@
         <div class="d-flex align-items-center gap-4">
             <div class="fl-avatar-edit-wrapper">
                 <asp:Image ID="imgHeroAvatar" runat="server" CssClass="fl-avatar-lg" ImageUrl="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150" />
-                <a href="Profile.aspx" class="fl-avatar-edit-badge" title="Edit Profile">
+                <a href="Settings.aspx" class="fl-avatar-edit-badge" title="Edit Profile">
                     <i class="bi bi-pencil-fill"></i>
                 </a>
             </div>
             <div>
                 <h2 class="fw-bold mb-1 text-dark" style="font-size: 1.75rem; letter-spacing: -0.02em;">
-                    Welcome back, <asp:Literal ID="litUserName" runat="server" Mode="Encode" Text="Rachit" />
+                    Welcome back, <asp:Literal ID="litUserName" runat="server" Mode="Encode" Text="Member" />
                 </h2>
                 <p class="text-muted mb-0 small" style="font-size: 0.92rem;">
-                    <asp:Literal ID="litUserHeadline" runat="server" Mode="Encode" Text="Technical Co-founder searching for seed funding." />
+                    <asp:Literal ID="litUserHeadline" runat="server" Mode="Encode" Text="Role not specified" />
                 </p>
             </div>
         </div>
@@ -117,16 +117,21 @@
         <div class="fl-profile-completion-box">
             <div class="d-flex justify-content-between align-items-center mb-2">
                 <span class="small fw-semibold text-dark">Profile Completion</span>
-                <span class="small fw-bold" style="color: #10B981;"><asp:Literal ID="litCompletionPct" runat="server" Mode="Encode" Text="85%" /></span>
+                <span class="small fw-bold" style="color: #10B981;"><asp:Literal ID="litCompletionPct" runat="server" Mode="Encode" Text="0%" /></span>
             </div>
             <div class="progress mb-2" style="height: 6px; background-color: #E2E8F0; border-radius: 4px;">
-                <div id="divProgressBar" runat="server" class="progress-bar" style="width: 85%; background-color: #10B981; border-radius: 4px;"></div>
+                <div id="divProgressBar" runat="server" class="progress-bar" style="width: 0%; background-color: #10B981; border-radius: 4px;"></div>
             </div>
             <div class="text-muted" style="font-size: 0.72rem;">
-                Add your pitch deck to reach 100%
+                <a href="Settings.aspx" class="text-decoration-none text-muted">Complete your profile in Settings</a>
             </div>
         </div>
     </div>
+
+    <asp:Panel ID="pnlDashAlert" runat="server" Visible="false" CssClass="alert alert-success alert-dismissible fade show mb-4" role="alert">
+        <asp:Literal ID="litDashAlert" runat="server" Mode="Encode" />
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </asp:Panel>
 
     <!-- Stat Cards Row -->
     <div class="row g-4 mb-4">
@@ -208,6 +213,9 @@
                             </div>
                         </ItemTemplate>
                     </asp:Repeater>
+                    <asp:Panel ID="pnlNoActivities" runat="server" Visible="false" CssClass="text-center py-4 text-muted small">
+                        No recent activity yet.
+                    </asp:Panel>
                 </div>
 
                 <div class="pt-3 border-top text-center" style="border-color: #F1F5F9 !important;">
@@ -222,9 +230,6 @@
             <div class="fl-card mb-4">
                 <div class="fl-card-header">
                     <h5 class="fw-bold mb-0 text-dark">Upcoming Deadlines</h5>
-                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle" style="width: 26px; height: 26px; padding: 0; display:flex; align-items:center; justify-content:center;">
-                        <i class="bi bi-plus"></i>
-                    </button>
                 </div>
 
                 <div class="d-flex flex-column gap-3">
@@ -242,6 +247,9 @@
                             </div>
                         </ItemTemplate>
                     </asp:Repeater>
+                    <asp:Panel ID="pnlNoDeadlines" runat="server" Visible="false" CssClass="text-center py-3 text-muted small">
+                        No upcoming deadlines.
+                    </asp:Panel>
                 </div>
             </div>
 
@@ -255,13 +263,13 @@
                     <asp:Repeater ID="rptSuggested" runat="server" OnItemCommand="rptSuggested_ItemCommand">
                         <ItemTemplate>
                             <div class="d-flex align-items-center justify-content-between p-1">
-                                <div class="d-flex align-items-center gap-3">
+                                <a href='<%# "Profile.aspx?id=" + Eval("UserId") %>' class="d-flex align-items-center gap-3 text-decoration-none">
                                     <img src='<%# Eval("AvatarUrl") %>' class="rounded-circle" width="38" height="38" style="object-fit:cover; background:#E2E8F0;" onerror="this.src='https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100';" />
                                     <div>
                                         <div class="fw-bold small text-dark"><%#: Eval("FullName") %></div>
                                         <div class="text-muted" style="font-size: 0.74rem;"><%#: Eval("Role") %></div>
                                     </div>
-                                </div>
+                                </a>
                                 <div class="d-flex align-items-center gap-2">
                                     <span class="badge rounded-pill px-2 py-1 fw-bold" style="background-color: #ECFDF5; color: #059669; border: 1px solid #A7F3D0; font-size: 0.68rem;">
                                         <i class="bi bi-stars"></i> <%# GetMatchPercent(Eval("Role")) %>% Match
@@ -273,6 +281,9 @@
                             </div>
                         </ItemTemplate>
                     </asp:Repeater>
+                    <asp:Panel ID="pnlNoSuggested" runat="server" Visible="false" CssClass="text-center py-3 text-muted small">
+                        No suggested connections found.
+                    </asp:Panel>
                 </div>
             </div>
         </div>

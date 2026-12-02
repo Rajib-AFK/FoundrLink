@@ -14,6 +14,7 @@ namespace FoundrLink
         private readonly IValidationService _validationService = new ValidationService();
         public int CurrentUserId { get; set; }
         public int ActivePartnerId { get; set; } = 0;
+        private bool _activePartnerValid = false;
 
         protected void Page_Load(object sender, EventArgs e)
         {
@@ -27,9 +28,13 @@ namespace FoundrLink
 
             if (!string.IsNullOrEmpty(Request.QueryString["partnerId"]))
             {
-                if (int.TryParse(Request.QueryString["partnerId"], out int pId))
+                if (int.TryParse(Request.QueryString["partnerId"], out int pId) && pId > 0)
                 {
                     ActivePartnerId = pId;
+                }
+                else
+                {
+                    ActivePartnerId = -1;
                 }
             }
 
@@ -38,6 +43,10 @@ namespace FoundrLink
                 LoadThreads();
                 LoadActivePartner();
                 LoadMessages();
+            }
+            else
+            {
+                ValidateActivePartnerExists();
             }
         }
 
@@ -78,22 +87,14 @@ namespace FoundrLink
 
                 DataTable dt = DbHelper.ExecuteDataTable(sql, p);
 
-                // If no conversations found, check if we need to load active partner or create one
                 if (dt.Rows.Count > 0 && Request.QueryString["partnerId"] == null)
                 {
                     ActivePartnerId = Convert.ToInt32(dt.Rows[0]["PartnerUserId"]);
                 }
-                else if (dt.Rows.Count == 0 && Request.QueryString["partnerId"] == null && ActivePartnerId == 0)
-                {
-                    object otherUser = DbHelper.ExecuteScalar("SELECT TOP 1 UserId FROM dbo.Users WHERE UserId != @UserId AND Status = 'Active' ORDER BY UserId ASC", new SqlParameter("@UserId", CurrentUserId));
-                    if (otherUser != null && otherUser != DBNull.Value)
-                    {
-                        ActivePartnerId = Convert.ToInt32(otherUser);
-                    }
-                }
 
                 rptThreads.DataSource = dt;
                 rptThreads.DataBind();
+                pnlNoThreads.Visible = dt.Rows.Count == 0;
             }
             catch (Exception ex)
             {
@@ -101,30 +102,76 @@ namespace FoundrLink
             }
         }
 
+        private void ValidateActivePartnerExists()
+        {
+            _activePartnerValid = false;
+            if (ActivePartnerId <= 0 || ActivePartnerId == CurrentUserId) return;
+
+            object count = DbHelper.ExecuteScalar(
+                "SELECT COUNT(1) FROM dbo.Users WHERE UserId = @PartnerId AND Status = 'Active'",
+                new SqlParameter("@PartnerId", ActivePartnerId));
+            _activePartnerValid = count != null && count != DBNull.Value && Convert.ToInt32(count) > 0;
+        }
+
         private void LoadActivePartner()
         {
+            _activePartnerValid = false;
+
+            if (ActivePartnerId <= 0)
+            {
+                litActivePartnerName.Text = ActivePartnerId < 0 ? "Invalid Member Selected" : "No Conversation Selected";
+                litActivePartnerRole.Text = "Choose a thread on the left or visit Find Co-Founders to start messaging";
+                lnkViewProfile.Visible = false;
+                pnlComposer.Visible = false;
+                pnlNoMessages.Visible = true;
+                litEmptyChatMsg.Text = ActivePartnerId < 0
+                    ? "The requested conversation partner could not be found."
+                    : "Select an existing conversation or message a founder from their profile.";
+                return;
+            }
+
+            if (ActivePartnerId == CurrentUserId)
+            {
+                litActivePartnerName.Text = "Direct Messaging";
+                litActivePartnerRole.Text = "Select another member to start a conversation";
+                lnkViewProfile.Visible = false;
+                pnlComposer.Visible = false;
+                pnlNoMessages.Visible = true;
+                litEmptyChatMsg.Text = "You cannot start a conversation with yourself.";
+                return;
+            }
+
             try
             {
-                string sql = "SELECT UserId, FullName, Role, Company, AvatarUrl FROM dbo.Users WHERE UserId = @PartnerId";
+                string sql = "SELECT UserId, FullName, Role, Company, AvatarUrl FROM dbo.Users WHERE UserId = @PartnerId AND Status = 'Active'";
                 SqlParameter[] p = { new SqlParameter("@PartnerId", ActivePartnerId) };
                 DataTable dt = DbHelper.ExecuteDataTable(sql, p);
 
                 if (dt.Rows.Count > 0)
                 {
                     DataRow r = dt.Rows[0];
+                    _activePartnerValid = true;
                     litActivePartnerName.Text = r["FullName"].ToString();
-                    litActivePartnerRole.Text = $"{r["Role"]} @ {r["Company"]}";
-                    imgActivePartner.ImageUrl = !string.IsNullOrEmpty(r["AvatarUrl"]?.ToString()) 
-                        ? r["AvatarUrl"].ToString() 
+                    string role = r["Role"] != DBNull.Value ? r["Role"].ToString().Trim() : "Member";
+                    string company = r["Company"] != DBNull.Value ? r["Company"].ToString().Trim() : string.Empty;
+                    litActivePartnerRole.Text = string.IsNullOrEmpty(company) ? role : $"{role} @ {company}";
+
+                    string avatar = r["AvatarUrl"] != DBNull.Value ? r["AvatarUrl"].ToString() : string.Empty;
+                    imgActivePartner.ImageUrl = !string.IsNullOrEmpty(avatar)
+                        ? avatar
                         : "https://images.unsplash.com/photo-1580489944761-15a19d654956?w=100";
                     lnkViewProfile.HRef = "Profile.aspx?id=" + ActivePartnerId;
                     lnkViewProfile.Visible = true;
+                    pnlComposer.Visible = true;
                 }
                 else
                 {
-                    litActivePartnerName.Text = "Team Member";
-                    litActivePartnerRole.Text = "FoundrLink Member";
+                    litActivePartnerName.Text = "User Unavailable";
+                    litActivePartnerRole.Text = "This member is unavailable or no longer active";
                     lnkViewProfile.Visible = false;
+                    pnlComposer.Visible = false;
+                    pnlNoMessages.Visible = true;
+                    litEmptyChatMsg.Text = "The requested conversation partner could not be found.";
                 }
             }
             catch (Exception ex)
@@ -135,15 +182,30 @@ namespace FoundrLink
 
         private void LoadMessages()
         {
-            if (CurrentUserId == ActivePartnerId) return;
+            if (!_activePartnerValid || CurrentUserId == ActivePartnerId)
+            {
+                rptMessages.DataSource = new DataTable();
+                rptMessages.DataBind();
+                pnlNoMessages.Visible = true;
+                return;
+            }
 
             try
             {
-                // Find or get conversation id
-                int convId = GetOrCreateConversationId(CurrentUserId, ActivePartnerId);
+                int? existingConvId = FindConversationId(CurrentUserId, ActivePartnerId);
+                if (!existingConvId.HasValue)
+                {
+                    rptMessages.DataSource = new DataTable();
+                    rptMessages.DataBind();
+                    pnlNoMessages.Visible = true;
+                    litEmptyChatMsg.Text = "No messages yet. Say hello to start the conversation.";
+                    return;
+                }
+
+                int convId = existingConvId.Value;
 
                 // Mark unread messages as read
-                string markReadSql = "UPDATE dbo.Messages SET IsRead = 1 WHERE ConversationId = @ConvId AND ReceiverId = @UserId";
+                string markReadSql = "UPDATE dbo.Messages SET IsRead = 1 WHERE ConversationId = @ConvId AND ReceiverId = @UserId AND IsRead = 0";
                 DbHelper.ExecuteNonQuery(markReadSql, new SqlParameter("@ConvId", convId), new SqlParameter("@UserId", CurrentUserId));
 
                 // Query messages
@@ -164,6 +226,11 @@ namespace FoundrLink
                 DataTable dt = DbHelper.ExecuteDataTable(sql, new SqlParameter("@ConvId", convId));
                 rptMessages.DataSource = dt;
                 rptMessages.DataBind();
+                pnlNoMessages.Visible = dt.Rows.Count == 0;
+                if (dt.Rows.Count == 0)
+                {
+                    litEmptyChatMsg.Text = "No messages yet. Say hello to start the conversation.";
+                }
             }
             catch (Exception ex)
             {
@@ -171,7 +238,7 @@ namespace FoundrLink
             }
         }
 
-        private int GetOrCreateConversationId(int u1, int u2)
+        private int? FindConversationId(int u1, int u2)
         {
             string findSql = "SELECT ConversationId FROM dbo.Conversations WHERE (User1Id = @U1 AND User2Id = @U2) OR (User1Id = @U2 AND User2Id = @U1)";
             object obj = DbHelper.ExecuteScalar(findSql, new SqlParameter("@U1", u1), new SqlParameter("@U2", u2));
@@ -180,8 +247,15 @@ namespace FoundrLink
             {
                 return Convert.ToInt32(obj);
             }
+            return null;
+        }
 
-            // Create new conversation
+        private int GetOrCreateConversationId(int u1, int u2)
+        {
+            int? existing = FindConversationId(u1, u2);
+            if (existing.HasValue) return existing.Value;
+
+            // Create new conversation only when sending a message to a verified active partner
             string insertSql = @"
                 INSERT INTO dbo.Conversations (User1Id, User2Id, LastMessageAt)
                 OUTPUT INSERTED.ConversationId
@@ -197,15 +271,21 @@ namespace FoundrLink
 
         protected void cvMessageInput_ServerValidate(object source, ServerValidateEventArgs args)
         {
-            string msg = _validationService.SanitizeText(args.Value);
-            if (string.IsNullOrWhiteSpace(msg) || msg.Length > 2000)
+            if (!_activePartnerValid || ActivePartnerId <= 0)
             {
+                cvMessageInput.ErrorMessage = "Please select an active conversation recipient.";
                 args.IsValid = false;
                 return;
             }
             if (CurrentUserId == ActivePartnerId)
             {
                 cvMessageInput.ErrorMessage = "You cannot send a message to yourself.";
+                args.IsValid = false;
+                return;
+            }
+            string msg = _validationService.SanitizeText(args.Value);
+            if (string.IsNullOrWhiteSpace(msg) || msg.Length > 2000)
+            {
                 args.IsValid = false;
                 return;
             }
@@ -218,7 +298,7 @@ namespace FoundrLink
             if (!Page.IsValid) return;
 
             string msg = _validationService.SanitizeText(txtMessageInput.Text);
-            if (string.IsNullOrEmpty(msg) || CurrentUserId == ActivePartnerId) return;
+            if (string.IsNullOrEmpty(msg) || !_activePartnerValid || CurrentUserId == ActivePartnerId) return;
 
             try
             {

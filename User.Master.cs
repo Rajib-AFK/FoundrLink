@@ -36,6 +36,14 @@ namespace FoundrLink
             }
         }
 
+        protected void Page_PreRender(object sender, EventArgs e)
+        {
+            if (SecurityHelper.IsUserLoggedIn())
+            {
+                LoadUnreadBadges();
+            }
+        }
+
         private void LoadUserData()
         {
             string name = SecurityHelper.GetCurrentUserName();
@@ -57,31 +65,35 @@ namespace FoundrLink
                 imgSidebarAvatar.ImageUrl = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80";
                 imgTopbarAvatar.ImageUrl = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80";
             }
+        }
 
-            // Check unread count
+        private void LoadUnreadBadges()
+        {
+            pnlUnreadNotif.Visible = false;
+            pnlUnreadMsg.Visible = false;
+
             int? userId = SecurityHelper.GetCurrentUserId();
-            if (userId.HasValue)
-            {
-                try
-                {
-                    object notifCount = DbHelper.ExecuteScalar("SELECT COUNT(1) FROM Notifications WHERE UserId = @u AND IsRead = 0",
-                        DbHelper.CreateParam("@u", System.Data.SqlDbType.Int, userId.Value));
-                    if (notifCount != null && Convert.ToInt32(notifCount) > 0)
-                    {
-                        pnlUnreadNotif.Visible = true;
-                    }
+            if (!userId.HasValue) return;
 
-                    object msgCount = DbHelper.ExecuteScalar("SELECT COUNT(1) FROM dbo.Messages WHERE ReceiverId = @u AND IsRead = 0",
-                        DbHelper.CreateParam("@u", System.Data.SqlDbType.Int, userId.Value));
-                    if (msgCount != null && Convert.ToInt32(msgCount) > 0)
-                    {
-                        pnlUnreadMsg.Visible = true;
-                    }
-                }
-                catch (Exception ex)
+            try
+            {
+                object notifCount = DbHelper.ExecuteScalar("SELECT COUNT(1) FROM dbo.Notifications WHERE UserId = @u AND IsRead = 0",
+                    DbHelper.CreateParam("@u", System.Data.SqlDbType.Int, userId.Value));
+                if (notifCount != null && notifCount != DBNull.Value && Convert.ToInt32(notifCount) > 0)
                 {
-                    System.Diagnostics.Debug.WriteLine("Error loading unread badge counts: " + ex.Message);
+                    pnlUnreadNotif.Visible = true;
                 }
+
+                object msgCount = DbHelper.ExecuteScalar("SELECT COUNT(1) FROM dbo.Messages WHERE ReceiverId = @u AND IsRead = 0",
+                    DbHelper.CreateParam("@u", System.Data.SqlDbType.Int, userId.Value));
+                if (msgCount != null && msgCount != DBNull.Value && Convert.ToInt32(msgCount) > 0)
+                {
+                    pnlUnreadMsg.Visible = true;
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("Error loading unread badge counts: " + ex.Message);
             }
         }
 

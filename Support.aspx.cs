@@ -69,9 +69,16 @@ namespace FoundrLink
             if (result.Success)
             {
                 litAlertSuccess.Text = $"Your ticket <strong>{Server.HtmlEncode(reportCode)}</strong> has been logged. An operations representative has been assigned.";
+                pnlAlertSuccess.CssClass = "alert alert-success alert-dismissible fade show";
                 pnlAlertSuccess.Visible = true;
                 txtSubject.Text = string.Empty;
                 txtDetails.Text = string.Empty;
+            }
+            else
+            {
+                litAlertSuccess.Text = Server.HtmlEncode(result.Message ?? "Unable to submit support ticket. Please try again.");
+                pnlAlertSuccess.CssClass = "alert alert-danger alert-dismissible fade show";
+                pnlAlertSuccess.Visible = true;
             }
         }
     }

@@ -19,9 +19,14 @@ namespace FoundrLink.Admin
 
         protected void Page_Load(object sender, EventArgs e)
         {
-            if (!SecurityHelper.IsUserLoggedIn() || !SecurityHelper.IsUserAdmin())
+            if (!SecurityHelper.IsUserLoggedIn())
             {
                 Response.Redirect("~/Login.aspx?returnUrl=" + Server.UrlEncode(Request.RawUrl));
+                return;
+            }
+            if (!SecurityHelper.IsUserAdmin())
+            {
+                Response.Redirect("~/Dashboard.aspx");
                 return;
             }
 
@@ -180,17 +185,17 @@ namespace FoundrLink.Admin
                 return;
             }
 
-            int startupId = Convert.ToInt32(e.CommandArgument);
+            if (!int.TryParse(e.CommandArgument?.ToString(), out int startupId) || startupId <= 0) return;
 
             if (e.CommandName == "TogglePublish")
             {
                 try
                 {
-                    string sql = "UPDATE dbo.Startups SET Status = CASE WHEN Status IN ('Published', 'Active') THEN 'Draft' ELSE 'Active' END WHERE StartupId = @Id";
-                    DbHelper.ExecuteNonQuery(sql, new SqlParameter("@Id", startupId));
+                    string sql = "UPDATE dbo.Startups SET Status = CASE WHEN Status IN ('Published', 'Active', 'Approved') THEN 'Draft' ELSE 'Published' END, UpdatedAt = SYSUTCDATETIME() WHERE StartupId = @Id";
+                    int rows = DbHelper.ExecuteNonQuery(sql, new SqlParameter("@Id", startupId));
 
-                    litAlertMsg.Text = "Startup visibility status updated successfully.";
-                    pnlAlert.CssClass = "alert alert-success py-2 small mb-3";
+                    litAlertMsg.Text = rows > 0 ? "Startup visibility status updated successfully." : "Startup could not be found.";
+                    pnlAlert.CssClass = rows > 0 ? "alert alert-success py-2 small mb-3" : "alert alert-warning py-2 small mb-3";
                     pnlAlert.Visible = true;
                     LoadStartups();
                 }
@@ -206,6 +211,7 @@ namespace FoundrLink.Admin
             {
                 try
                 {
+                    int deletedRows = 0;
                     DbHelper.ExecuteInTransaction((conn, trans) =>
                     {
                         using (var cmd = conn.CreateCommand())
@@ -221,12 +227,12 @@ namespace FoundrLink.Admin
                                 DELETE FROM dbo.StartupUpdates WHERE StartupId = @Id;
                                 DELETE FROM dbo.Startups WHERE StartupId = @Id;";
                             cmd.Parameters.Add(new SqlParameter("@Id", SqlDbType.Int) { Value = startupId });
-                            cmd.ExecuteNonQuery();
+                            deletedRows = cmd.ExecuteNonQuery();
                         }
                     });
 
-                    litAlertMsg.Text = "Startup and related records permanently deleted.";
-                    pnlAlert.CssClass = "alert alert-success py-2 small mb-3";
+                    litAlertMsg.Text = deletedRows > 0 ? "Startup and related records permanently deleted." : "Startup could not be found.";
+                    pnlAlert.CssClass = deletedRows > 0 ? "alert alert-success py-2 small mb-3" : "alert alert-warning py-2 small mb-3";
                     pnlAlert.Visible = true;
                     LoadStartups();
                 }

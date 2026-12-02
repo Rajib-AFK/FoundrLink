@@ -10,11 +10,15 @@ namespace FoundrLink
     {
         protected global::System.Web.UI.WebControls.TextBox txtSearchThreads;
         protected global::System.Web.UI.WebControls.Repeater rptThreads;
+        protected global::System.Web.UI.WebControls.Panel pnlNoThreads;
         protected global::System.Web.UI.WebControls.Image imgActivePartner;
         protected global::System.Web.UI.WebControls.Literal litActivePartnerName;
         protected global::System.Web.UI.WebControls.Literal litActivePartnerRole;
         protected global::System.Web.UI.HtmlControls.HtmlAnchor lnkViewProfile;
+        protected global::System.Web.UI.WebControls.Panel pnlNoMessages;
+        protected global::System.Web.UI.WebControls.Literal litEmptyChatMsg;
         protected global::System.Web.UI.WebControls.Repeater rptMessages;
+        protected global::System.Web.UI.WebControls.Panel pnlComposer;
         protected global::System.Web.UI.WebControls.TextBox txtMessageInput;
         protected global::System.Web.UI.WebControls.LinkButton btnSend;
         protected global::System.Web.UI.WebControls.RequiredFieldValidator rfvMessageInput;

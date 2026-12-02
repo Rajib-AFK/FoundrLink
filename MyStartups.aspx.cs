@@ -95,7 +95,7 @@ namespace FoundrLink
             if (!currentUserId.HasValue) return;
 
             int founderId = currentUserId.Value;
-            int startupId = Convert.ToInt32(e.CommandArgument);
+            if (!int.TryParse(e.CommandArgument?.ToString(), out int startupId) || startupId <= 0) return;
 
             if (e.CommandName == "DeleteStartup")
             {

@@ -84,9 +84,7 @@
                         <i class="bi bi-chevron-up text-muted small" style="font-size: 0.7rem;"></i>
                     </div>
                     <div class="d-flex flex-wrap gap-2 mb-2">
-                        <asp:LinkButton ID="btnSkillReact" runat="server" CssClass="badge bg-dark text-white text-decoration-none py-2 px-3" CausesValidation="false" OnClick="btnSkill_Click" CommandArgument="React" style="border-radius: 20px; font-weight: 500;">
-                            React <i class="bi bi-x ms-1"></i>
-                        </asp:LinkButton>
+                        <asp:LinkButton ID="btnSkillReact" runat="server" CssClass="badge bg-light text-dark border text-decoration-none py-2 px-3" CausesValidation="false" OnClick="btnSkill_Click" CommandArgument="React" style="border-radius: 20px; font-weight: 500;">React</asp:LinkButton>
                         <asp:LinkButton ID="btnSkillPython" runat="server" CssClass="badge bg-light text-dark border text-decoration-none py-2 px-3" CausesValidation="false" OnClick="btnSkill_Click" CommandArgument="Python" style="border-radius: 20px; font-weight: 500;">Python</asp:LinkButton>
                         <asp:LinkButton ID="btnSkillAI" runat="server" CssClass="badge bg-light text-dark border text-decoration-none py-2 px-3" CausesValidation="false" OnClick="btnSkill_Click" CommandArgument="AI/ML" style="border-radius: 20px; font-weight: 500;">AI/ML</asp:LinkButton>
                         <asp:LinkButton ID="btnSkillFintech" runat="server" CssClass="badge bg-light text-dark border text-decoration-none py-2 px-3" CausesValidation="false" OnClick="btnSkill_Click" CommandArgument="Sales" style="border-radius: 20px; font-weight: 500;">Sales</asp:LinkButton>
@@ -145,18 +143,30 @@
             <!-- Header bar with matches count and pills -->
             <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
                 <span class="small fw-semibold text-muted">
-                    <strong class="text-dark"><asp:Literal ID="litCount" runat="server" Text="24" /></strong> Matches found
+                    <strong class="text-dark"><asp:Literal ID="litCount" runat="server" Text="0" /></strong> Matches found
                 </span>
                 <span class="text-muted">|</span>
                 <div class="d-flex flex-wrap gap-2 align-items-center">
                     <asp:Panel ID="pnlFilterRole" runat="server" Visible="false" CssClass="badge bg-light text-dark border px-3 py-2" style="border-radius: 6px; font-weight: 500; font-size: 0.78rem;">
-                        Role: <asp:Literal ID="litFilterRoleName" runat="server" /> <i class="bi bi-x ms-1"></i>
+                        Role: <asp:Literal ID="litFilterRoleName" runat="server" />
                     </asp:Panel>
                     <asp:Panel ID="pnlFilterSkill" runat="server" Visible="false" CssClass="badge bg-light text-dark border px-3 py-2" style="border-radius: 6px; font-weight: 500; font-size: 0.78rem;">
-                        Skill: <asp:Literal ID="litFilterSkillName" runat="server" /> <i class="bi bi-x ms-1"></i>
+                        Skill: <asp:Literal ID="litFilterSkillName" runat="server" />
                     </asp:Panel>
                 </div>
             </div>
+
+            <asp:Panel ID="pnlFounderAlert" runat="server" Visible="false" CssClass="alert alert-success alert-dismissible fade show mb-4" role="alert">
+                <asp:Literal ID="litFounderAlert" runat="server" Mode="Encode" />
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </asp:Panel>
+
+            <!-- Empty State -->
+            <asp:Panel ID="pnlNoFounders" runat="server" Visible="false" CssClass="fl-card text-center py-5 mb-4">
+                <i class="bi bi-people fs-1 text-muted d-block mb-2"></i>
+                <h5 class="fw-bold text-dark mb-1">No co-founders found</h5>
+                <p class="text-muted small mb-0">Try adjusting or clearing your filters to discover more members.</p>
+            </asp:Panel>
 
             <!-- Founders Grid -->
             <div class="row g-4">
@@ -171,10 +181,10 @@
                                             <div>
                                                 <h6 class="fw-bold mb-0 text-dark" style="font-size: 1.05rem;"><%#: Eval("FullName") %></h6>
                                                 <div class="text-uppercase tracking-wider fw-bold" style="font-size: 0.68rem; margin-top: 2px; color: #0284C7; letter-spacing: 0.05em;">
-                                                    <%#: Eval("Title") %>
+                                                    <%#: string.IsNullOrWhiteSpace(Convert.ToString(Eval("Title"))) ? "Role not specified" : Convert.ToString(Eval("Title")) %>
                                                 </div>
                                                 <div class="text-muted small" style="font-size: 0.75rem;">
-                                                    <i class="bi bi-geo-alt"></i> <%#: Eval("Location") %>
+                                                    <i class="bi bi-geo-alt"></i> <%#: string.IsNullOrWhiteSpace(Convert.ToString(Eval("Location"))) ? "Location not specified" : Convert.ToString(Eval("Location")) %>
                                                 </div>
                                             </div>
                                         </div>
@@ -184,7 +194,7 @@
                                     </div>
 
                                     <p class="text-muted small mb-3 lh-base" style="min-height: 48px; font-size: 0.82rem;">
-                                        <%#: Eval("Bio") %>
+                                        <%#: string.IsNullOrWhiteSpace(Convert.ToString(Eval("Bio"))) ? "No bio provided yet." : Convert.ToString(Eval("Bio")) %>
                                     </p>
 
                                     <div class="d-flex flex-wrap gap-1 mb-4">

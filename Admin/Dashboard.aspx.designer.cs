@@ -14,7 +14,13 @@ namespace FoundrLink.Admin
         protected global::System.Web.UI.WebControls.Literal litActiveStartups;
         protected global::System.Web.UI.WebControls.Literal litPendingReports;
         protected global::System.Web.UI.WebControls.Literal litTotalConnections;
+        protected global::System.Web.UI.WebControls.LinkButton btnRange7;
+        protected global::System.Web.UI.WebControls.LinkButton btnRange30;
         protected global::System.Web.UI.WebControls.Repeater rptStartups;
         protected global::System.Web.UI.WebControls.Repeater rptUsers;
+        protected global::System.Web.UI.WebControls.HiddenField hfChartLabels;
+        protected global::System.Web.UI.WebControls.HiddenField hfChartUsers;
+        protected global::System.Web.UI.WebControls.HiddenField hfChartStartups;
+        protected global::System.Web.UI.WebControls.HiddenField hfChartCollabs;
     }
 }

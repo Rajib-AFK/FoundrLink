@@ -23,6 +23,9 @@ namespace FoundrLink
         protected global::System.Web.UI.WebControls.Literal litFilterRoleName;
         protected global::System.Web.UI.WebControls.Panel pnlFilterSkill;
         protected global::System.Web.UI.WebControls.Literal litFilterSkillName;
+        protected global::System.Web.UI.WebControls.Panel pnlFounderAlert;
+        protected global::System.Web.UI.WebControls.Literal litFounderAlert;
+        protected global::System.Web.UI.WebControls.Panel pnlNoFounders;
         protected global::System.Web.UI.WebControls.Repeater rptFounders;
     }
 }

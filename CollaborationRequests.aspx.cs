@@ -35,7 +35,7 @@ namespace FoundrLink
                 string tabParam = Request.QueryString["tab"];
                 if (!string.IsNullOrEmpty(tabParam) && (tabParam.Equals("Sent", StringComparison.OrdinalIgnoreCase) || tabParam.Equals("Received", StringComparison.OrdinalIgnoreCase)))
                 {
-                    ActiveTab = tabParam;
+                    ActiveTab = tabParam.Equals("Sent", StringComparison.OrdinalIgnoreCase) ? "Sent" : "Received";
                 }
                 LoadRequests();
             }
@@ -164,7 +164,9 @@ namespace FoundrLink
 
         protected void Tab_Click(object sender, EventArgs e)
         {
-            if (sender is LinkButton btn)
+            if (sender is LinkButton btn &&
+                (string.Equals(btn.CommandArgument, "Received", StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(btn.CommandArgument, "Sent", StringComparison.OrdinalIgnoreCase)))
             {
                 ActiveTab = btn.CommandArgument;
                 ActiveFilter = "All";
@@ -176,8 +178,12 @@ namespace FoundrLink
         {
             if (sender is LinkButton btn)
             {
-                ActiveFilter = btn.CommandArgument;
-                LoadRequests();
+                string filter = btn.CommandArgument ?? "All";
+                if (filter == "All" || filter == "Pending" || filter == "Accepted" || filter == "Declined" || filter == "Withdrawn")
+                {
+                    ActiveFilter = filter;
+                    LoadRequests();
+                }
             }
         }
 
@@ -232,16 +238,20 @@ namespace FoundrLink
                         string senderName = dt.Rows[0]["SenderName"]?.ToString();
                         string currentUserName = SecurityHelper.GetCurrentUserName();
 
+                        bool updated = false;
                         DbHelper.ExecuteInTransaction((conn, tx) =>
                         {
-                            // 1. Update ConnectionRequests
+                            // 1. Atomically claim pending ConnectionRequest
                             using (var cmd = conn.CreateCommand())
                             {
                                 cmd.Transaction = tx;
-                                cmd.CommandText = "UPDATE dbo.ConnectionRequests SET Status = 'Accepted' WHERE RequestId = @Id";
+                                cmd.CommandText = "UPDATE dbo.ConnectionRequests SET Status = 'Accepted' WHERE RequestId = @Id AND ReceiverId = @UserId AND Status = 'Pending'";
                                 cmd.Parameters.Add(DbHelper.CreateParam("@Id", SqlDbType.Int, requestId));
-                                cmd.ExecuteNonQuery();
+                                cmd.Parameters.Add(DbHelper.CreateParam("@UserId", SqlDbType.Int, userId));
+                                updated = cmd.ExecuteNonQuery() == 1;
                             }
+
+                            if (!updated) return;
 
                             // 2. Add to Connections
                             using (var cmd = conn.CreateCommand())
@@ -274,14 +284,17 @@ namespace FoundrLink
                             using (var cmd = conn.CreateCommand())
                             {
                                 cmd.Transaction = tx;
-                                cmd.CommandText = "UPDATE dbo.Notifications SET IsRead = 1, ActionRequired = 0 WHERE UserId = @UserId AND NotificationType = 'Requests' AND Message LIKE '%' + @SenderName + '%'";
+                                cmd.CommandText = "UPDATE dbo.Notifications SET IsRead = 1, ActionRequired = 0 WHERE UserId = @UserId AND NotificationType IN ('Requests', 'Request') AND Message LIKE '%' + @SenderName + '%'";
                                 cmd.Parameters.Add(DbHelper.CreateParam("@UserId", SqlDbType.Int, userId));
                                 cmd.Parameters.Add(DbHelper.CreateParam("@SenderName", SqlDbType.NVarChar, senderName));
                                 cmd.ExecuteNonQuery();
                             }
                         });
 
-                        ShowAlert("Connection accepted! You and " + Server.HtmlEncode(senderName) + " are now connected.", "success");
+                        if (updated)
+                            ShowAlert("Connection accepted! You and " + Server.HtmlEncode(senderName) + " are now connected.", "success");
+                        else
+                            ShowAlert("The connection request could not be found or has already been resolved.", "warning");
                         LoadRequests();
                         return;
                     }
@@ -312,20 +325,24 @@ namespace FoundrLink
                         int startupId = Convert.ToInt32(row["StartupId"]);
                         string startupName = row["StartupName"]?.ToString();
                         string senderName = row["SenderName"]?.ToString();
-                        string senderRole = row["SenderRole"]?.ToString() ?? "Co-Founder";
+                        string senderRole = row["SenderRole"] != DBNull.Value && !string.IsNullOrWhiteSpace(row["SenderRole"].ToString()) ? row["SenderRole"].ToString() : "Co-Founder";
                         string senderAvatar = row["SenderAvatar"]?.ToString();
                         string currentUserName = SecurityHelper.GetCurrentUserName();
 
+                        bool updated = false;
                         DbHelper.ExecuteInTransaction((conn, tx) =>
                         {
-                            // 1. Update CollaborationRequests status
+                            // 1. Atomically claim pending CollaborationRequest
                             using (var cmd = conn.CreateCommand())
                             {
                                 cmd.Transaction = tx;
-                                cmd.CommandText = "UPDATE dbo.CollaborationRequests SET Status = 'Accepted' WHERE RequestId = @Id";
+                                cmd.CommandText = "UPDATE dbo.CollaborationRequests SET Status = 'Accepted' WHERE RequestId = @Id AND ReceiverUserId = @UserId AND Status = 'Pending'";
                                 cmd.Parameters.Add(DbHelper.CreateParam("@Id", SqlDbType.Int, requestId));
-                                cmd.ExecuteNonQuery();
+                                cmd.Parameters.Add(DbHelper.CreateParam("@UserId", SqlDbType.Int, userId));
+                                updated = cmd.ExecuteNonQuery() == 1;
                             }
+
+                            if (!updated) return;
 
                             // 2. Add to TeamMembers
                             using (var cmd = conn.CreateCommand())
@@ -377,19 +394,23 @@ namespace FoundrLink
                             using (var cmd = conn.CreateCommand())
                             {
                                 cmd.Transaction = tx;
-                                cmd.CommandText = "UPDATE dbo.Notifications SET IsRead = 1, ActionRequired = 0 WHERE UserId = @UserId AND NotificationType = 'Requests' AND Message LIKE '%' + @SenderName + '%'";
+                                cmd.CommandText = "UPDATE dbo.Notifications SET IsRead = 1, ActionRequired = 0 WHERE UserId = @UserId AND NotificationType IN ('Requests', 'Request') AND Message LIKE '%' + @SenderName + '%'";
                                 cmd.Parameters.Add(DbHelper.CreateParam("@UserId", SqlDbType.Int, userId));
                                 cmd.Parameters.Add(DbHelper.CreateParam("@SenderName", SqlDbType.NVarChar, senderName));
                                 cmd.ExecuteNonQuery();
                             }
                         });
 
-                        ShowAlert("Request accepted successfully! " + Server.HtmlEncode(senderName) + " is now part of " + Server.HtmlEncode(startupName) + ".", "success");
+                        if (updated)
+                            ShowAlert("Request accepted successfully! " + Server.HtmlEncode(senderName) + " is now part of " + Server.HtmlEncode(startupName) + ".", "success");
+                        else
+                            ShowAlert("The request could not be found or has already been resolved.", "warning");
                         LoadRequests();
                     }
                 }
                 else if (e.CommandName == "Decline")
                 {
+                    int rows;
                     if (reqType == "Connection")
                     {
                         string sql = @"
@@ -397,7 +418,7 @@ namespace FoundrLink
                             SET Status = 'Declined' 
                             WHERE RequestId = @Id AND ReceiverId = @UserId AND Status = 'Pending';";
 
-                        DbHelper.ExecuteNonQuery(sql,
+                        rows = DbHelper.ExecuteNonQuery(sql,
                             DbHelper.CreateParam("@Id", SqlDbType.Int, requestId),
                             DbHelper.CreateParam("@UserId", SqlDbType.Int, userId));
                     }
@@ -408,16 +429,20 @@ namespace FoundrLink
                             SET Status = 'Declined' 
                             WHERE RequestId = @Id AND ReceiverUserId = @UserId AND Status = 'Pending';";
 
-                        DbHelper.ExecuteNonQuery(sql,
+                        rows = DbHelper.ExecuteNonQuery(sql,
                             DbHelper.CreateParam("@Id", SqlDbType.Int, requestId),
                             DbHelper.CreateParam("@UserId", SqlDbType.Int, userId));
                     }
 
-                    ShowAlert("Request has been declined.", "info");
+                    if (rows > 0)
+                        ShowAlert("Request has been declined.", "info");
+                    else
+                        ShowAlert("The request could not be found or has already been resolved.", "warning");
                     LoadRequests();
                 }
                 else if (e.CommandName == "Withdraw")
                 {
+                    int rows;
                     if (reqType == "Connection")
                     {
                         string sql = @"
@@ -425,7 +450,7 @@ namespace FoundrLink
                             SET Status = 'Declined' 
                             WHERE RequestId = @Id AND SenderId = @UserId AND Status = 'Pending';";
 
-                        DbHelper.ExecuteNonQuery(sql,
+                        rows = DbHelper.ExecuteNonQuery(sql,
                             DbHelper.CreateParam("@Id", SqlDbType.Int, requestId),
                             DbHelper.CreateParam("@UserId", SqlDbType.Int, userId));
                     }
@@ -436,12 +461,15 @@ namespace FoundrLink
                             SET Status = 'Withdrawn' 
                             WHERE RequestId = @Id AND SenderUserId = @UserId AND Status = 'Pending';";
 
-                        DbHelper.ExecuteNonQuery(sql,
+                        rows = DbHelper.ExecuteNonQuery(sql,
                             DbHelper.CreateParam("@Id", SqlDbType.Int, requestId),
                             DbHelper.CreateParam("@UserId", SqlDbType.Int, userId));
                     }
 
-                    ShowAlert("Your request has been withdrawn.", "info");
+                    if (rows > 0)
+                        ShowAlert("Your request has been withdrawn.", "info");
+                    else
+                        ShowAlert("The request could not be found or has already been resolved.", "warning");
                     LoadRequests();
                 }
             }

@@ -9,6 +9,7 @@ namespace FoundrLink
 {
     public partial class Notifications : Page
     {
+        private static readonly string[] PermittedFilters = { "All", "Unread", "Requests", "Matches", "Activity" };
         private int CurrentUserId;
         private string CurrentFilter
         {
@@ -25,13 +26,21 @@ namespace FoundrLink
                 return;
             }
             CurrentUserId = currentUserId.Value;
+            pnlSuccessAlert.Visible = false;
 
             if (!IsPostBack)
             {
                 string filterParam = Request.QueryString["filter"];
                 if (!string.IsNullOrEmpty(filterParam))
                 {
-                    CurrentFilter = filterParam;
+                    foreach (string allowed in PermittedFilters)
+                    {
+                        if (string.Equals(allowed, filterParam.Trim(), StringComparison.OrdinalIgnoreCase))
+                        {
+                            CurrentFilter = allowed;
+                            break;
+                        }
+                    }
                 }
                 LoadNotifications();
             }
@@ -49,13 +58,13 @@ namespace FoundrLink
                         sql += " AND IsRead = 0";
                         break;
                     case "Requests":
-                        sql += " AND (NotificationType = 'Request' OR ActionRequired = 1)";
+                        sql += " AND (NotificationType IN ('Requests', 'Request') OR ActionRequired = 1)";
                         break;
                     case "Matches":
-                        sql += " AND (NotificationType = 'Match' OR Title LIKE '%Match%')";
+                        sql += " AND (NotificationType IN ('Matches', 'Match') OR Title LIKE '%Match%' OR Title LIKE '%Accepted%')";
                         break;
                     case "Activity":
-                        sql += " AND (NotificationType = 'Activity' OR NotificationType = 'System')";
+                        sql += " AND NotificationType IN ('Activity', 'System')";
                         break;
                 }
 
@@ -98,48 +107,73 @@ namespace FoundrLink
 
         protected void Filter_Click(object sender, EventArgs e)
         {
-            if (sender is LinkButton btn)
+            if (sender is LinkButton btn && Array.Exists(PermittedFilters, f => string.Equals(f, btn.CommandArgument, StringComparison.OrdinalIgnoreCase)))
             {
                 CurrentFilter = btn.CommandArgument;
                 LoadNotifications();
             }
         }
 
+        private void ShowAlert(string message, string type)
+        {
+            litSuccessMsg.Text = message;
+            pnlSuccessAlert.CssClass = $"alert alert-{type} alert-dismissible fade show mb-4";
+            pnlSuccessAlert.Visible = true;
+        }
+
         protected void btnMarkAllRead_Click(object sender, EventArgs e)
         {
             try
             {
-                string sql = "UPDATE dbo.Notifications SET IsRead = 1 WHERE UserId = @UserId";
-                DbHelper.ExecuteNonQuery(sql, new SqlParameter("@UserId", CurrentUserId));
+                string sql = "UPDATE dbo.Notifications SET IsRead = 1 WHERE UserId = @UserId AND IsRead = 0";
+                int rows = DbHelper.ExecuteNonQuery(sql, new SqlParameter("@UserId", CurrentUserId));
 
-                litSuccessMsg.Text = "All notifications marked as read.";
-                pnlSuccessAlert.Visible = true;
-
+                ShowAlert(rows > 0 ? "All notifications marked as read." : "All notifications are already read.", rows > 0 ? "success" : "info");
                 LoadNotifications();
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Trace.TraceError("btnMarkAllRead error: " + ex);
+                ShowAlert("Unable to update notifications right now.", "danger");
             }
         }
 
         protected void rptNotifications_ItemCommand(object source, RepeaterCommandEventArgs e)
         {
-            int notifId = Convert.ToInt32(e.CommandArgument);
+            if (!int.TryParse(e.CommandArgument?.ToString(), out int notifId) || notifId <= 0)
+            {
+                return;
+            }
 
             try
             {
-                if (e.CommandName == "Dismiss")
+                if (e.CommandName == "MarkRead")
+                {
+                    string sql = "UPDATE dbo.Notifications SET IsRead = 1 WHERE NotificationId = @Id AND UserId = @UserId AND IsRead = 0";
+                    int rows = DbHelper.ExecuteNonQuery(sql, new SqlParameter("@Id", notifId), new SqlParameter("@UserId", CurrentUserId));
+                    if (rows > 0)
+                    {
+                        ShowAlert("Notification marked as read.", "success");
+                    }
+                    LoadNotifications();
+                }
+                else if (e.CommandName == "Dismiss")
                 {
                     string sql = "DELETE FROM dbo.Notifications WHERE NotificationId = @Id AND UserId = @UserId";
-                    DbHelper.ExecuteNonQuery(sql, new SqlParameter("@Id", notifId), new SqlParameter("@UserId", CurrentUserId));
+                    int rows = DbHelper.ExecuteNonQuery(sql, new SqlParameter("@Id", notifId), new SqlParameter("@UserId", CurrentUserId));
+                    if (rows > 0)
+                    {
+                        ShowAlert("Notification removed.", "info");
+                    }
                     LoadNotifications();
                 }
                 else if (e.CommandName == "Accept")
                 {
+                    bool foundNotif = false;
+                    bool requestUpdated = false;
+
                     DbHelper.ExecuteInTransaction((conn, tx) =>
                     {
-                        // 1. Fetch notification details
                         string notifTitle = string.Empty;
                         string notifMessage = string.Empty;
                         DateTime notifCreatedAt = DateTime.UtcNow;
@@ -154,6 +188,7 @@ namespace FoundrLink
                             {
                                 if (rdr.Read())
                                 {
+                                    foundNotif = true;
                                     notifTitle = rdr["Title"]?.ToString() ?? string.Empty;
                                     notifMessage = rdr["Message"]?.ToString() ?? string.Empty;
                                     if (rdr["CreatedAt"] != DBNull.Value)
@@ -164,7 +199,8 @@ namespace FoundrLink
                             }
                         }
 
-                        // 2. Mark notification read
+                        if (!foundNotif) return;
+
                         using (var cmd = conn.CreateCommand())
                         {
                             cmd.Transaction = tx;
@@ -174,7 +210,6 @@ namespace FoundrLink
                             cmd.ExecuteNonQuery();
                         }
 
-                        // 3. Find specific matching request (Collaboration or Connection)
                         var match = FindMatchingRequest(conn, tx, notifTitle, notifMessage, notifCreatedAt);
                         if (match != null)
                         {
@@ -182,16 +217,17 @@ namespace FoundrLink
 
                             if (match.IsCollaboration)
                             {
-                                // Update collaboration request
                                 using (var cmd = conn.CreateCommand())
                                 {
                                     cmd.Transaction = tx;
-                                    cmd.CommandText = "UPDATE dbo.CollaborationRequests SET Status = 'Accepted' WHERE RequestId = @RequestId AND Status = 'Pending'";
+                                    cmd.CommandText = "UPDATE dbo.CollaborationRequests SET Status = 'Accepted' WHERE RequestId = @RequestId AND ReceiverUserId = @UserId AND Status = 'Pending'";
                                     cmd.Parameters.Add(new SqlParameter("@RequestId", match.RequestId));
-                                    cmd.ExecuteNonQuery();
+                                    cmd.Parameters.Add(new SqlParameter("@UserId", CurrentUserId));
+                                    requestUpdated = cmd.ExecuteNonQuery() == 1;
                                 }
 
-                                // Add to TeamMembers
+                                if (!requestUpdated) return;
+
                                 using (var cmd = conn.CreateCommand())
                                 {
                                     cmd.Transaction = tx;
@@ -207,7 +243,6 @@ namespace FoundrLink
                                     cmd.ExecuteNonQuery();
                                 }
 
-                                // Add to Connections
                                 using (var cmd = conn.CreateCommand())
                                 {
                                     cmd.Transaction = tx;
@@ -222,7 +257,6 @@ namespace FoundrLink
                                     cmd.ExecuteNonQuery();
                                 }
 
-                                // Notify the sender
                                 using (var cmd = conn.CreateCommand())
                                 {
                                     cmd.Transaction = tx;
@@ -237,16 +271,17 @@ namespace FoundrLink
                             }
                             else
                             {
-                                // Update connection request
                                 using (var cmd = conn.CreateCommand())
                                 {
                                     cmd.Transaction = tx;
-                                    cmd.CommandText = "UPDATE dbo.ConnectionRequests SET Status = 'Accepted' WHERE RequestId = @RequestId AND Status = 'Pending'";
+                                    cmd.CommandText = "UPDATE dbo.ConnectionRequests SET Status = 'Accepted' WHERE RequestId = @RequestId AND ReceiverId = @UserId AND Status = 'Pending'";
                                     cmd.Parameters.Add(new SqlParameter("@RequestId", match.RequestId));
-                                    cmd.ExecuteNonQuery();
+                                    cmd.Parameters.Add(new SqlParameter("@UserId", CurrentUserId));
+                                    requestUpdated = cmd.ExecuteNonQuery() == 1;
                                 }
 
-                                // Add to Connections
+                                if (!requestUpdated) return;
+
                                 using (var cmd = conn.CreateCommand())
                                 {
                                     cmd.Transaction = tx;
@@ -261,7 +296,6 @@ namespace FoundrLink
                                     cmd.ExecuteNonQuery();
                                 }
 
-                                // Notify the sender
                                 using (var cmd = conn.CreateCommand())
                                 {
                                     cmd.Transaction = tx;
@@ -276,15 +310,27 @@ namespace FoundrLink
                         }
                     });
 
-                    litSuccessMsg.Text = "Request successfully accepted! The team and connection have been updated.";
-                    pnlSuccessAlert.Visible = true;
+                    if (!foundNotif)
+                    {
+                        ShowAlert("Notification could not be found.", "warning");
+                    }
+                    else if (requestUpdated)
+                    {
+                        ShowAlert("Request successfully accepted! The team and connection have been updated.", "success");
+                    }
+                    else
+                    {
+                        ShowAlert("This request has already been resolved or withdrawn.", "info");
+                    }
                     LoadNotifications();
                 }
                 else if (e.CommandName == "Decline")
                 {
+                    bool foundNotif = false;
+                    bool requestUpdated = false;
+
                     DbHelper.ExecuteInTransaction((conn, tx) =>
                     {
-                        // 1. Fetch notification details
                         string notifTitle = string.Empty;
                         string notifMessage = string.Empty;
                         DateTime notifCreatedAt = DateTime.UtcNow;
@@ -299,6 +345,7 @@ namespace FoundrLink
                             {
                                 if (rdr.Read())
                                 {
+                                    foundNotif = true;
                                     notifTitle = rdr["Title"]?.ToString() ?? string.Empty;
                                     notifMessage = rdr["Message"]?.ToString() ?? string.Empty;
                                     if (rdr["CreatedAt"] != DBNull.Value)
@@ -309,7 +356,8 @@ namespace FoundrLink
                             }
                         }
 
-                        // 2. Mark notification read and clear action required
+                        if (!foundNotif) return;
+
                         using (var cmd = conn.CreateCommand())
                         {
                             cmd.Transaction = tx;
@@ -319,64 +367,98 @@ namespace FoundrLink
                             cmd.ExecuteNonQuery();
                         }
 
-                        // 3. Find specific matching request (Collaboration or Connection) without bulk declining
                         var match = FindMatchingRequest(conn, tx, notifTitle, notifMessage, notifCreatedAt);
                         if (match != null)
                         {
-                            if (match.IsCollaboration)
+                            using (var cmd = conn.CreateCommand())
                             {
-                                using (var cmd = conn.CreateCommand())
-                                {
-                                    cmd.Transaction = tx;
-                                    cmd.CommandText = "UPDATE dbo.CollaborationRequests SET Status = 'Declined' WHERE RequestId = @RequestId AND Status = 'Pending'";
-                                    cmd.Parameters.Add(new SqlParameter("@RequestId", match.RequestId));
-                                    cmd.ExecuteNonQuery();
-                                }
-                            }
-                            else
-                            {
-                                using (var cmd = conn.CreateCommand())
-                                {
-                                    cmd.Transaction = tx;
-                                    cmd.CommandText = "UPDATE dbo.ConnectionRequests SET Status = 'Declined' WHERE RequestId = @RequestId AND Status = 'Pending'";
-                                    cmd.Parameters.Add(new SqlParameter("@RequestId", match.RequestId));
-                                    cmd.ExecuteNonQuery();
-                                }
+                                cmd.Transaction = tx;
+                                cmd.CommandText = match.IsCollaboration
+                                    ? "UPDATE dbo.CollaborationRequests SET Status = 'Declined' WHERE RequestId = @RequestId AND ReceiverUserId = @UserId AND Status = 'Pending'"
+                                    : "UPDATE dbo.ConnectionRequests SET Status = 'Declined' WHERE RequestId = @RequestId AND ReceiverId = @UserId AND Status = 'Pending'";
+                                cmd.Parameters.Add(new SqlParameter("@RequestId", match.RequestId));
+                                cmd.Parameters.Add(new SqlParameter("@UserId", CurrentUserId));
+                                requestUpdated = cmd.ExecuteNonQuery() == 1;
                             }
                         }
                     });
 
-                    litSuccessMsg.Text = "Request declined.";
-                    pnlSuccessAlert.Visible = true;
+                    if (!foundNotif)
+                    {
+                        ShowAlert("Notification could not be found.", "warning");
+                    }
+                    else if (requestUpdated)
+                    {
+                        ShowAlert("Request declined.", "info");
+                    }
+                    else
+                    {
+                        ShowAlert("This request has already been resolved or withdrawn.", "info");
+                    }
                     LoadNotifications();
                 }
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Trace.TraceError("rptNotifications_ItemCommand error: " + ex);
+                ShowAlert("An error occurred while updating the notification.", "danger");
             }
         }
 
         public string GetIconClass(string type)
         {
-            switch (type)
+            switch ((type ?? string.Empty).Trim())
             {
-                case "Match": return "bg-success-subtle text-success";
-                case "Request": return "bg-primary-subtle text-primary";
-                case "System": return "bg-warning-subtle text-warning";
-                default: return "bg-info-subtle text-info";
+                case "Match":
+                case "Matches":
+                    return "fl-notif-icon-blue";
+                case "Request":
+                case "Requests":
+                    return "fl-notif-icon-blue";
+                case "System":
+                    return "fl-notif-icon-gray";
+                default:
+                    return "fl-notif-icon-gray";
             }
         }
 
         public string GetIcon(string type)
         {
-            switch (type)
+            switch ((type ?? string.Empty).Trim())
             {
-                case "Match": return "bi bi-stars";
-                case "Request": return "bi bi-person-plus-fill";
-                case "System": return "bi bi-shield-check";
-                default: return "bi bi-bell-fill";
+                case "Match":
+                case "Matches":
+                    return "bi bi-stars";
+                case "Request":
+                case "Requests":
+                    return "bi bi-person-plus-fill";
+                case "System":
+                    return "bi bi-shield-check";
+                default:
+                    return "bi bi-bell-fill";
             }
+        }
+
+        public string GetDestinationUrl(string type, string title)
+        {
+            string normalizedType = (type ?? string.Empty).Trim();
+            string normalizedTitle = title ?? string.Empty;
+
+            if (normalizedType.Equals("Requests", StringComparison.OrdinalIgnoreCase) ||
+                normalizedType.Equals("Request", StringComparison.OrdinalIgnoreCase))
+            {
+                return "CollaborationRequests.aspx?tab=Received";
+            }
+
+            if (normalizedType.Equals("Matches", StringComparison.OrdinalIgnoreCase) ||
+                normalizedType.Equals("Match", StringComparison.OrdinalIgnoreCase))
+            {
+                return normalizedTitle.IndexOf("Accepted", StringComparison.OrdinalIgnoreCase) >= 0
+                    ? "CollaborationRequests.aspx?tab=Sent"
+                    : "FindCoFounders.aspx";
+            }
+
+            return "Dashboard.aspx";
         }
 
         public string FormatTime(object dateObj)

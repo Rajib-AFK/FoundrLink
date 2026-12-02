@@ -10,7 +10,7 @@ namespace FoundrLink
 {
     public partial class Dashboard : Page
     {
-        public int CompletionPercentage = 85;
+        public int CompletionPercentage = 0;
 
         protected void Page_Load(object sender, EventArgs e)
         {
@@ -19,6 +19,8 @@ namespace FoundrLink
                 Response.Redirect("~/Login.aspx?returnUrl=" + Server.UrlEncode(Request.RawUrl));
                 return;
             }
+
+            pnlDashAlert.Visible = false;
 
             if (!IsPostBack)
             {
@@ -40,7 +42,7 @@ namespace FoundrLink
             {
                 // 1. User details & profile
                 string userQuery = @"
-                    SELECT u.FullName, u.AvatarUrl, u.Title, p.ProfileCompletionPercentage
+                    SELECT u.FullName, u.AvatarUrl, u.Title, u.Role, p.ProfileCompletionPercentage
                     FROM dbo.Users u
                     LEFT JOIN dbo.FounderProfiles p ON u.UserId = p.UserId
                     WHERE u.UserId = @UserId";
@@ -49,11 +51,19 @@ namespace FoundrLink
                 if (dtUser.Rows.Count > 0)
                 {
                     DataRow r = dtUser.Rows[0];
-                    string name = r["FullName"]?.ToString() ?? "Founder";
-                    litUserName.Text = name.Split(' ')[0]; // First name
-                    litUserHeadline.Text = r["Title"]?.ToString() ?? "Technical Co-founder searching for seed funding.";
-                    string avatar = r["AvatarUrl"]?.ToString();
-                    if (!string.IsNullOrEmpty(avatar))
+                    string name = r["FullName"] != DBNull.Value && !string.IsNullOrWhiteSpace(r["FullName"].ToString())
+                        ? r["FullName"].ToString().Trim()
+                        : "Member";
+                    litUserName.Text = name.Split(' ')[0];
+
+                    string title = r["Title"] != DBNull.Value ? r["Title"].ToString().Trim() : string.Empty;
+                    string role = r["Role"] != DBNull.Value ? r["Role"].ToString().Trim() : string.Empty;
+                    litUserHeadline.Text = !string.IsNullOrWhiteSpace(title)
+                        ? title
+                        : (!string.IsNullOrWhiteSpace(role) ? role : "Add your role & headline in Settings");
+
+                    string avatar = r["AvatarUrl"] != DBNull.Value ? r["AvatarUrl"].ToString() : string.Empty;
+                    if (!string.IsNullOrWhiteSpace(avatar))
                     {
                         imgHeroAvatar.ImageUrl = avatar;
                     }
@@ -61,9 +71,13 @@ namespace FoundrLink
                     if (r["ProfileCompletionPercentage"] != DBNull.Value)
                     {
                         CompletionPercentage = Convert.ToInt32(r["ProfileCompletionPercentage"]);
-                        litCompletionPct.Text = CompletionPercentage + "%";
-                        divProgressBar.Style["width"] = CompletionPercentage + "%";
                     }
+                    else
+                    {
+                        CompletionPercentage = 0;
+                    }
+                    litCompletionPct.Text = CompletionPercentage + "%";
+                    divProgressBar.Style["width"] = CompletionPercentage + "%";
                 }
 
                 // 2. Metric Counters
@@ -127,11 +141,9 @@ namespace FoundrLink
                     ORDER BY ActivityId DESC";
 
                 DataTable dtActivity = DbHelper.ExecuteDataTable(activityQuery, DbHelper.CreateParam("@UserId", SqlDbType.Int, userId));
-                if (dtActivity.Rows.Count > 0)
-                {
-                    rptActivities.DataSource = dtActivity;
-                    rptActivities.DataBind();
-                }
+                rptActivities.DataSource = dtActivity;
+                rptActivities.DataBind();
+                pnlNoActivities.Visible = dtActivity.Rows.Count == 0;
 
                 // 5. Deadlines
                 string deadlineQuery = @"
@@ -141,11 +153,9 @@ namespace FoundrLink
                     ORDER BY DeadlineDate ASC";
 
                 DataTable dtDeadlines = DbHelper.ExecuteDataTable(deadlineQuery, DbHelper.CreateParam("@UserId", SqlDbType.Int, userId));
-                if (dtDeadlines.Rows.Count > 0)
-                {
-                    rptDeadlines.DataSource = dtDeadlines;
-                    rptDeadlines.DataBind();
-                }
+                rptDeadlines.DataSource = dtDeadlines;
+                rptDeadlines.DataBind();
+                pnlNoDeadlines.Visible = dtDeadlines.Rows.Count == 0;
 
                 // 6. Suggested Connections
                 string suggestedQuery = @"
@@ -157,6 +167,7 @@ namespace FoundrLink
                 DataTable dtSuggested = DbHelper.ExecuteDataTable(suggestedQuery, DbHelper.CreateParam("@UserId", SqlDbType.Int, userId));
                 rptSuggested.DataSource = dtSuggested;
                 rptSuggested.DataBind();
+                pnlNoSuggested.Visible = dtSuggested.Rows.Count == 0;
             }
             catch (Exception ex)
             {
@@ -168,7 +179,7 @@ namespace FoundrLink
         {
             if (e.CommandName == "Connect")
             {
-                int targetUserId = Convert.ToInt32(e.CommandArgument);
+                if (!int.TryParse(e.CommandArgument?.ToString(), out int targetUserId) || targetUserId <= 0) return;
                 int? currentUserId = SecurityHelper.GetCurrentUserId();
                 if (!currentUserId.HasValue)
                 {
@@ -181,25 +192,60 @@ namespace FoundrLink
 
                 try
                 {
+                    object alreadyConnected = DbHelper.ExecuteScalar(
+                        @"SELECT COUNT(1) FROM dbo.Connections 
+                          WHERE ((RequesterUserId = @U1 AND ReceiverUserId = @U2) OR (RequesterUserId = @U2 AND ReceiverUserId = @U1))
+                            AND Status IN ('Connected', 'Accepted')",
+                        DbHelper.CreateParam("@U1", SqlDbType.Int, senderId),
+                        DbHelper.CreateParam("@U2", SqlDbType.Int, targetUserId));
+
+                    if (alreadyConnected != null && alreadyConnected != DBNull.Value && Convert.ToInt32(alreadyConnected) > 0)
+                    {
+                        ShowDashAlert("You are already connected with this member.", "info");
+                        return;
+                    }
+
+                    object pendingObj = DbHelper.ExecuteScalar(
+                        @"SELECT COUNT(1) FROM dbo.ConnectionRequests 
+                          WHERE ((SenderId = @U1 AND ReceiverId = @U2) OR (SenderId = @U2 AND ReceiverId = @U1))
+                            AND Status = 'Pending'",
+                        DbHelper.CreateParam("@U1", SqlDbType.Int, senderId),
+                        DbHelper.CreateParam("@U2", SqlDbType.Int, targetUserId));
+
+                    if (pendingObj != null && pendingObj != DBNull.Value && Convert.ToInt32(pendingObj) > 0)
+                    {
+                        ShowDashAlert("A pending connection request already exists with this member.", "info");
+                        return;
+                    }
+
                     string insertReq = @"
-                        IF NOT EXISTS (SELECT 1 FROM dbo.ConnectionRequests WHERE SenderId = @SenderId AND ReceiverId = @ReceiverId)
-                        BEGIN
-                            INSERT INTO dbo.ConnectionRequests (SenderId, ReceiverId, Note, Status, CreatedAt)
-                            VALUES (@SenderId, @ReceiverId, 'Hi, I would love to connect with you on FoundrLink!', 'Pending', SYSUTCDATETIME());
-                        END";
+                        INSERT INTO dbo.ConnectionRequests (SenderId, ReceiverId, Note, Status, CreatedAt)
+                        VALUES (@SenderId, @ReceiverId, 'Hi, I would love to connect with you on FoundrLink!', 'Pending', SYSUTCDATETIME());
+
+                        INSERT INTO dbo.Notifications (UserId, Title, Message, NotificationType, ActionRequired, IsRead, CreatedAt)
+                        VALUES (@ReceiverId, 'New Connection Request', @SenderName + ' sent you a connection request.', 'Requests', 1, 0, SYSUTCDATETIME());";
 
                     DbHelper.ExecuteNonQuery(insertReq,
                         DbHelper.CreateParam("@SenderId", SqlDbType.Int, senderId),
-                        DbHelper.CreateParam("@ReceiverId", SqlDbType.Int, targetUserId));
+                        DbHelper.CreateParam("@ReceiverId", SqlDbType.Int, targetUserId),
+                        DbHelper.CreateParam("@SenderName", SqlDbType.NVarChar, SecurityHelper.GetCurrentUserName()));
 
-                    // Refresh
+                    ShowDashAlert("Connection request sent successfully!", "success");
                     LoadDashboardData();
                 }
                 catch (Exception ex)
                 {
                     System.Diagnostics.Trace.TraceError("Connection request error: " + ex);
+                    ShowDashAlert("Unable to send connection request right now.", "danger");
                 }
             }
+        }
+
+        private void ShowDashAlert(string message, string type)
+        {
+            litDashAlert.Text = message;
+            pnlDashAlert.CssClass = $"alert alert-{type} alert-dismissible fade show mb-4";
+            pnlDashAlert.Visible = true;
         }
 
         protected string GetActivityIcon(object type)

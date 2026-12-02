@@ -77,24 +77,33 @@
             <ItemTemplate>
                 <div class='<%# "fl-notif-card " + (Convert.ToBoolean(Eval("IsRead")) ? "" : "unread") %>'>
                     <div class="d-flex align-items-center gap-3 flex-grow-1">
-                        <div class='<%# "fl-notif-icon-circle " + (Convert.ToBoolean(Eval("ActionRequired")) ? "fl-notif-icon-blue" : "fl-notif-icon-gray") %>'>
-                            <i class='<%# GetIcon(Eval("NotificationType").ToString()) %>'></i>
+                        <div class='<%# "fl-notif-icon-circle " + GetIconClass(Convert.ToString(Eval("NotificationType"))) %>'>
+                            <i class='<%# GetIcon(Convert.ToString(Eval("NotificationType"))) %>'></i>
                         </div>
 
                         <div>
                             <div class="fw-bold text-dark mb-1" style="font-size: 0.95rem;"><%#: Eval("Title") %></div>
-                            <asp:PlaceHolder runat="server" Visible='<%# Convert.ToBoolean(Eval("ActionRequired")) %>'>
-                                <div class="d-flex gap-2 mt-2">
-                                    <asp:LinkButton ID="btnAcceptNotif" runat="server" CommandName="Accept" CommandArgument='<%# Eval("NotificationId") %>' CssClass="btn btn-sm btn-dark px-3 fw-semibold text-white" style="border-radius:6px; font-size:0.8rem; background-color:#0F172A;">Accept</asp:LinkButton>
-                                    <asp:LinkButton ID="btnDeclineNotif" runat="server" CommandName="Decline" CommandArgument='<%# Eval("NotificationId") %>' CssClass="btn btn-sm btn-outline-secondary px-3 fw-semibold" style="border-radius:6px; font-size:0.8rem; border-color:#CBD5E1; color:#0F172A;">Decline</asp:LinkButton>
-                                </div>
+                            <asp:PlaceHolder runat="server" Visible='<%# !string.IsNullOrWhiteSpace(Convert.ToString(Eval("Message"))) %>'>
+                                <div class="text-muted small mb-1" style="font-size: 0.85rem;"><%#: Eval("Message") %></div>
                             </asp:PlaceHolder>
+                            <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                                <asp:PlaceHolder runat="server" Visible='<%# Convert.ToBoolean(Eval("ActionRequired")) %>'>
+                                    <asp:LinkButton ID="btnAcceptNotif" runat="server" CommandName="Accept" CommandArgument='<%# Eval("NotificationId") %>' CausesValidation="false" CssClass="btn btn-sm btn-dark px-3 fw-semibold text-white" style="border-radius:6px; font-size:0.8rem; background-color:#0F172A;">Accept</asp:LinkButton>
+                                    <asp:LinkButton ID="btnDeclineNotif" runat="server" CommandName="Decline" CommandArgument='<%# Eval("NotificationId") %>' CausesValidation="false" CssClass="btn btn-sm btn-outline-secondary px-3 fw-semibold" style="border-radius:6px; font-size:0.8rem; border-color:#CBD5E1; color:#0F172A;">Decline</asp:LinkButton>
+                                </asp:PlaceHolder>
+                                <a href='<%# GetDestinationUrl(Convert.ToString(Eval("NotificationType")), Convert.ToString(Eval("Title"))) %>' class="small fw-semibold text-decoration-none" style="color: #006591; font-size: 0.8rem;">
+                                    View details <i class="bi bi-arrow-right ms-1"></i>
+                                </a>
+                            </div>
                         </div>
                     </div>
 
                     <div class="d-flex align-items-center gap-3">
                         <span class="text-muted small" style="font-size: 0.8rem;"><%# FormatTime(Eval("CreatedAt")) %></span>
-                        <asp:LinkButton ID="btnDismiss" runat="server" CommandName="Dismiss" CommandArgument='<%# Eval("NotificationId") %>' CssClass="btn btn-link text-muted p-0" title="Delete notification" style="color: #CBD5E1 !important;">
+                        <asp:LinkButton ID="btnMarkRead" runat="server" CommandName="MarkRead" CommandArgument='<%# Eval("NotificationId") %>' CausesValidation="false" Visible='<%# !Convert.ToBoolean(Eval("IsRead")) %>' CssClass="btn btn-link text-primary p-0 text-decoration-none" ToolTip="Mark as read">
+                            <i class="bi bi-check2-circle fs-6"></i>
+                        </asp:LinkButton>
+                        <asp:LinkButton ID="btnDismiss" runat="server" CommandName="Dismiss" CommandArgument='<%# Eval("NotificationId") %>' CausesValidation="false" CssClass="btn btn-link text-muted p-0" title="Delete notification" style="color: #CBD5E1 !important;">
                             <i class="bi bi-x-lg" style="font-size: 0.75rem;"></i>
                         </asp:LinkButton>
                     </div>

@@ -25,9 +25,17 @@ namespace FoundrLink
                 return;
             }
 
-            if (!string.IsNullOrEmpty(Request.QueryString["id"]) && int.TryParse(Request.QueryString["id"], out int sId))
+            if (!string.IsNullOrEmpty(Request.QueryString["id"]))
             {
-                _startupId = sId;
+                if (int.TryParse(Request.QueryString["id"], out int sId) && sId > 0)
+                {
+                    _startupId = sId;
+                }
+                else
+                {
+                    Response.Redirect("~/MyStartups.aspx");
+                    return;
+                }
             }
 
             if (!IsPostBack)
@@ -247,6 +255,7 @@ namespace FoundrLink
             string commitment = !string.IsNullOrEmpty(ddlCommitment.SelectedValue) ? ddlCommitment.SelectedValue : "Part-time / Equity";
 
             string logoUrl = "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=200";
+            bool hasNewLogo = fuLogo.HasFile;
 
             if (fuLogo.HasFile)
             {
@@ -296,6 +305,7 @@ namespace FoundrLink
                             RequiredSkills = @RequiredSkills, Location = @Location, WebsiteUrl = @WebsiteUrl,
                             Commitment = @Commitment, FoundedYear = @FoundedYear, FundingRaised = @FundingRaised,
                             FundingGoal = @FundingGoal, MRR = @MRR,
+                            LogoUrl = CASE WHEN @UpdateLogo = 1 THEN @LogoUrl ELSE LogoUrl END,
                             Status = @Status, UpdatedAt = SYSUTCDATETIME()
                         WHERE StartupId = @StartupId AND (FounderId = @CurrentUserId OR @IsAdmin = 1)";
 
@@ -317,6 +327,8 @@ namespace FoundrLink
                         DbHelper.CreateParam("@FundingRaised", SqlDbType.Decimal, fundingRaised),
                         DbHelper.CreateParam("@FundingGoal", SqlDbType.Decimal, fundingGoal),
                         DbHelper.CreateParam("@MRR", SqlDbType.Decimal, mrr),
+                        DbHelper.CreateParam("@UpdateLogo", SqlDbType.Bit, hasNewLogo ? 1 : 0),
+                        DbHelper.CreateParam("@LogoUrl", SqlDbType.NVarChar, logoUrl),
                         DbHelper.CreateParam("@Status", SqlDbType.NVarChar, status),
                         DbHelper.CreateParam("@StartupId", SqlDbType.Int, _startupId.Value),
                         DbHelper.CreateParam("@CurrentUserId", SqlDbType.Int, founderId),
@@ -331,7 +343,8 @@ namespace FoundrLink
                         return;
                     }
 
-                    SaveOpenPositions(_startupId.Value, txtOpenRole.Text.Trim(), location);
+                    litStatusBadge.Text = status;
+                    SaveOpenPositions(_startupId.Value, txtOpenRole.Text.Trim(), location, true);
 
                     litSuccess.Text = "Startup updated successfully!";
                     pnlSuccess.CssClass = "alert alert-success py-2 small mb-4";
@@ -371,10 +384,12 @@ namespace FoundrLink
                     if (newId != null && int.TryParse(newId.ToString(), out int sId))
                     {
                         // Auto-add founder as key team member
-                        DataTable dtUser = DbHelper.ExecuteDataTable("SELECT FullName, Title, AvatarUrl FROM dbo.Users WHERE UserId = @UserId",
+                        DataTable dtUser = DbHelper.ExecuteDataTable("SELECT FullName, Title, Role, AvatarUrl FROM dbo.Users WHERE UserId = @UserId",
                             DbHelper.CreateParam("@UserId", SqlDbType.Int, founderId));
                         string founderName = dtUser.Rows.Count > 0 && dtUser.Rows[0]["FullName"] != DBNull.Value ? dtUser.Rows[0]["FullName"].ToString() : "Founder";
-                        string founderRole = dtUser.Rows.Count > 0 && dtUser.Rows[0]["Title"] != DBNull.Value && !string.IsNullOrWhiteSpace(dtUser.Rows[0]["Title"].ToString()) ? dtUser.Rows[0]["Title"].ToString() : "Founder & CEO";
+                        string founderRole = dtUser.Rows.Count > 0 && dtUser.Rows[0]["Title"] != DBNull.Value && !string.IsNullOrWhiteSpace(dtUser.Rows[0]["Title"].ToString())
+                            ? dtUser.Rows[0]["Title"].ToString()
+                            : (dtUser.Rows.Count > 0 && dtUser.Rows[0]["Role"] != DBNull.Value && !string.IsNullOrWhiteSpace(dtUser.Rows[0]["Role"].ToString()) ? dtUser.Rows[0]["Role"].ToString() : "Founder");
                         string founderAvatar = dtUser.Rows.Count > 0 && dtUser.Rows[0]["AvatarUrl"] != DBNull.Value ? dtUser.Rows[0]["AvatarUrl"].ToString() : "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150";
 
                         DbHelper.ExecuteNonQuery(@"
@@ -387,7 +402,7 @@ namespace FoundrLink
                             DbHelper.CreateParam("@AvatarUrl", SqlDbType.NVarChar, founderAvatar)
                         );
 
-                        SaveOpenPositions(sId, txtOpenRole.Text.Trim(), location);
+                        SaveOpenPositions(sId, txtOpenRole.Text.Trim(), location, false);
 
                         Response.Redirect("~/StartupDetails.aspx?id=" + sId);
                         return;
@@ -403,16 +418,31 @@ namespace FoundrLink
             }
         }
 
-        private void SaveOpenPositions(int startupId, string rolesText, string location)
+        private void SaveOpenPositions(int startupId, string rolesText, string location, bool syncExisting)
         {
-            if (string.IsNullOrWhiteSpace(rolesText)) return;
-
-            string[] roles = rolesText.Split(new[] { '\r', '\n', ',' }, StringSplitOptions.RemoveEmptyEntries);
-            foreach (string rawRole in roles)
+            var desiredRoles = new System.Collections.Generic.List<string>();
+            if (!string.IsNullOrWhiteSpace(rolesText))
             {
-                string role = rawRole.Trim();
-                if (string.IsNullOrEmpty(role)) continue;
+                string[] roles = rolesText.Split(new[] { '\r', '\n', ',' }, StringSplitOptions.RemoveEmptyEntries);
+                foreach (string rawRole in roles)
+                {
+                    string role = rawRole.Trim();
+                    if (!string.IsNullOrEmpty(role) && !desiredRoles.Contains(role))
+                    {
+                        desiredRoles.Add(role);
+                    }
+                }
+            }
 
+            if (syncExisting)
+            {
+                DbHelper.ExecuteNonQuery(
+                    "DELETE FROM dbo.OpenPositions WHERE StartupId = @StartupId",
+                    DbHelper.CreateParam("@StartupId", SqlDbType.Int, startupId));
+            }
+
+            foreach (string role in desiredRoles)
+            {
                 object exists = DbHelper.ExecuteScalar(
                     "SELECT COUNT(1) FROM dbo.OpenPositions WHERE StartupId = @StartupId AND Title = @Title",
                     DbHelper.CreateParam("@StartupId", SqlDbType.Int, startupId),
@@ -447,19 +477,34 @@ namespace FoundrLink
 
                 try
                 {
-                    // ASVS V8: Enforce authorization on delete (must be owner or Admin)
-                    string deleteSql = @"
-                        DELETE FROM dbo.Startups 
-                        WHERE StartupId = @StartupId AND (FounderId = @CurrentUserId OR @IsAdmin = 1)";
-
-                    int rows = DbHelper.ExecuteNonQuery(deleteSql,
-                        DbHelper.CreateParam("@StartupId", SqlDbType.Int, _startupId.Value),
-                        DbHelper.CreateParam("@CurrentUserId", SqlDbType.Int, currentUserId.Value),
-                        DbHelper.CreateParam("@IsAdmin", SqlDbType.Bit, isAdmin ? 1 : 0));
-
-                    if (rows > 0)
+                    int deletedRows = 0;
+                    DbHelper.ExecuteInTransaction((conn, trans) =>
                     {
-                        Response.Redirect("~/ExploreStartups.aspx");
+                        using (var cmd = conn.CreateCommand())
+                        {
+                            cmd.Transaction = trans;
+                            cmd.CommandText = @"
+                                IF EXISTS (SELECT 1 FROM dbo.Startups WHERE StartupId = @StartupId AND (FounderId = @CurrentUserId OR @IsAdmin = 1))
+                                BEGIN
+                                    DELETE FROM dbo.CollaborationRequests WHERE StartupId = @StartupId;
+                                    DELETE FROM dbo.ConnectionRequests WHERE StartupId = @StartupId;
+                                    DELETE FROM dbo.TeamMembers WHERE StartupId = @StartupId;
+                                    DELETE FROM dbo.StartupMembers WHERE StartupId = @StartupId;
+                                    DELETE FROM dbo.OpenPositions WHERE StartupId = @StartupId;
+                                    DELETE FROM dbo.StartupOpenRoles WHERE StartupId = @StartupId;
+                                    DELETE FROM dbo.StartupUpdates WHERE StartupId = @StartupId;
+                                    DELETE FROM dbo.Startups WHERE StartupId = @StartupId;
+                                END";
+                            cmd.Parameters.Add(DbHelper.CreateParam("@StartupId", SqlDbType.Int, _startupId.Value));
+                            cmd.Parameters.Add(DbHelper.CreateParam("@CurrentUserId", SqlDbType.Int, currentUserId.Value));
+                            cmd.Parameters.Add(DbHelper.CreateParam("@IsAdmin", SqlDbType.Bit, isAdmin ? 1 : 0));
+                            deletedRows = cmd.ExecuteNonQuery();
+                        }
+                    });
+
+                    if (deletedRows > 0)
+                    {
+                        Response.Redirect("~/MyStartups.aspx");
                     }
                     else
                     {

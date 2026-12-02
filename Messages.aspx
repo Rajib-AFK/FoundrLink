@@ -144,12 +144,15 @@
                                     </div>
                                 </div>
                                 <div class="text-muted text-truncate" style="font-size: 0.8rem; line-height: 1.3;">
-                                    <%#: Eval("LastMessage") %>
+                                    <%#: string.IsNullOrWhiteSpace(Convert.ToString(Eval("LastMessage"))) ? "No messages yet" : Convert.ToString(Eval("LastMessage")) %>
                                 </div>
                             </div>
                         </a>
                     </ItemTemplate>
                 </asp:Repeater>
+                <asp:Panel ID="pnlNoThreads" runat="server" Visible="false" CssClass="p-4 text-center text-muted small">
+                    No conversations yet. Connect with founders in <a href="FindCoFounders.aspx" class="fw-semibold text-decoration-none">Find Co-Founders</a>.
+                </asp:Panel>
             </div>
         </div>
 
@@ -161,29 +164,27 @@
                     <asp:Image ID="imgActivePartner" runat="server" CssClass="rounded-circle" Width="44" height="44" style="object-fit:cover;" ImageUrl="https://images.unsplash.com/photo-1580489944761-15a19d654956?w=100" />
                     <div>
                         <div class="fw-bold text-dark mb-0 lh-1" style="font-size: 0.95rem;">
-                            <asp:Literal ID="litActivePartnerName" runat="server" Mode="Encode" Text="Ananya Iyer" />
+                            <asp:Literal ID="litActivePartnerName" runat="server" Mode="Encode" Text="No Conversation Selected" />
                         </div>
                         <div class="text-muted small mt-1" style="font-size: 0.75rem;">
-                            <asp:Literal ID="litActivePartnerRole" runat="server" Mode="Encode" Text="Lead Investor @ Apex Ventures" />
+                            <asp:Literal ID="litActivePartnerRole" runat="server" Mode="Encode" Text="Select a conversation or member to start messaging" />
                         </div>
                     </div>
                 </div>
 
                 <div class="d-flex align-items-center gap-2">
-                    <a id="lnkViewProfile" runat="server" href="#" class="btn btn-sm btn-outline-secondary rounded-circle" style="width: 34px; height: 34px; padding: 0; display:flex; align-items:center; justify-content:center; border-color: #E2E8F0;" title="View Profile">
+                    <a id="lnkViewProfile" runat="server" href="FindCoFounders.aspx" class="btn btn-sm btn-outline-secondary rounded-circle" style="width: 34px; height: 34px; padding: 0; display:flex; align-items:center; justify-content:center; border-color: #E2E8F0;" title="View Profile">
                         <i class="bi bi-person"></i>
                     </a>
-                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle" style="width: 34px; height: 34px; padding: 0; display:flex; align-items:center; justify-content:center; border-color: #E2E8F0;">
-                        <i class="bi bi-three-dots-vertical"></i>
-                    </button>
                 </div>
             </div>
 
             <!-- Messages Stream Area -->
             <div class="fl-chat-messages-container" id="msgScrollArea">
-                <div class="text-center my-2">
-                    <span class="badge bg-light text-muted border px-3 py-1 rounded-pill fw-semibold" style="font-size: 0.72rem;">Today</span>
-                </div>
+                <asp:Panel ID="pnlNoMessages" runat="server" Visible="false" CssClass="text-center my-auto py-5 text-muted small">
+                    <i class="bi bi-chat-square-text fs-2 d-block mb-2 text-secondary"></i>
+                    <asp:Literal ID="litEmptyChatMsg" runat="server" Mode="Encode" Text="No messages yet. Say hello to start the conversation." />
+                </asp:Panel>
 
                 <asp:Repeater ID="rptMessages" runat="server">
                     <ItemTemplate>
@@ -199,11 +200,8 @@
             </div>
 
             <!-- Input Bar -->
-            <div class="fl-chat-input-container">
+            <asp:Panel ID="pnlComposer" runat="server" CssClass="fl-chat-input-container">
                 <div class="fl-chat-input-box mb-2">
-                    <button type="button" class="btn text-secondary p-0" title="Attach file" style="border:none; background:transparent;">
-                        <i class="bi bi-paperclip fs-5" style="color: #64748B;"></i>
-                    </button>
                     <asp:TextBox ID="txtMessageInput" runat="server" placeholder="Type a message..." MaxLength="2000" AutoCompleteType="None" />
                     <asp:LinkButton ID="btnSend" runat="server" CssClass="fl-send-btn" ValidationGroup="vgSendMessage" OnClick="btnSend_Click">
                         <i class="bi bi-send-fill" style="font-size: 0.85rem;"></i>
@@ -212,9 +210,9 @@
                 <asp:RequiredFieldValidator ID="rfvMessageInput" runat="server" ControlToValidate="txtMessageInput" ErrorMessage="Please enter a message before sending." CssClass="text-danger small mb-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgSendMessage" />
                 <asp:CustomValidator ID="cvMessageInput" runat="server" ControlToValidate="txtMessageInput" OnServerValidate="cvMessageInput_ServerValidate" ErrorMessage="Message must be between 1 and 2000 characters." CssClass="text-danger small mb-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgSendMessage" />
                 <div class="text-center text-muted" style="font-size: 0.7rem;">
-                    Press Enter to send, Shift+Enter for new line
+                    Press Enter to send
                 </div>
-            </div>
+            </asp:Panel>
         </div>
     </div>
 </asp:Content>

@@ -120,6 +120,8 @@ namespace FoundrLink.Services
             if (string.IsNullOrWhiteSpace(details))
                 return ServiceResult.Fail("Ticket details are required.");
 
+            string normalizedPriority = NormalizePriority(priority);
+
             try
             {
                 string sql = @"
@@ -134,7 +136,7 @@ namespace FoundrLink.Services
                     new SqlParameter("@Email", reporterEmail.Trim()),
                     new SqlParameter("@Subject", subject.Trim()),
                     new SqlParameter("@Category", category ?? "General Inquiry"),
-                    new SqlParameter("@Priority", priority ?? "Normal"),
+                    new SqlParameter("@Priority", normalizedPriority),
                     new SqlParameter("@Details", details.Trim())
                 };
 
@@ -148,6 +150,21 @@ namespace FoundrLink.Services
                 System.Diagnostics.Trace.TraceError("SubmitTicket error: " + ex);
                 return ServiceResult.Fail("An error occurred while logging the ticket: " + ex.Message);
             }
+        }
+
+        private static string NormalizePriority(string priority)
+        {
+            string val = (priority ?? string.Empty).Trim();
+            if (val.Equals("High", StringComparison.OrdinalIgnoreCase) ||
+                val.Equals("Urgent", StringComparison.OrdinalIgnoreCase))
+            {
+                return "High";
+            }
+            if (val.Equals("Low", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Low";
+            }
+            return "Medium";
         }
     }
 }

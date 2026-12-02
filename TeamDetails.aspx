@@ -55,23 +55,23 @@
                 </div>
                 <div>
                     <h2 class="fw-bold mb-1 text-dark" style="font-size: 2rem; letter-spacing: -0.02em;">
-                        <asp:Literal ID="litStartupName" runat="server" Text="NeuroSync" />
+                        <asp:Literal ID="litStartupName" runat="server" Mode="Encode" Text="Startup Team" />
                     </h2>
                     <p class="text-secondary mb-3" style="font-size: 0.95rem; color: #475569 !important;">
-                        <asp:Literal ID="litTagline" runat="server" Text="Seamless Neural Interfaces for Remote Work" />
+                        <asp:Literal ID="litTagline" runat="server" Mode="Encode" Text="" />
                     </p>
                     <div class="d-flex flex-wrap gap-2">
                         <span class="fl-badge" style="background-color: #6DF5E1; color: #0F172A; font-weight: 700;">
-                            <i class="bi bi-circle-fill me-1" style="font-size: 0.45rem;"></i> Active
+                            <i class="bi bi-circle-fill me-1" style="font-size: 0.45rem;"></i> <asp:Literal ID="litStatus" runat="server" Mode="Encode" Text="Active" />
                         </span>
                         <span class="badge bg-light text-muted border rounded-pill px-3 py-1 fw-semibold" style="font-size: 0.75rem;">
-                            <i class="bi bi-currency-dollar me-1"></i> <asp:Literal ID="litStage" runat="server" Text="Seed Stage" />
+                            <i class="bi bi-currency-dollar me-1"></i> <asp:Literal ID="litStage" runat="server" Mode="Encode" Text="N/A" />
                         </span>
                         <span class="badge bg-light text-muted border rounded-pill px-3 py-1 fw-semibold" style="font-size: 0.75rem;">
-                            <i class="bi bi-geo-alt me-1"></i> <asp:Literal ID="litLocation" runat="server" Text="Bangalore, Karnataka" />
+                            <i class="bi bi-geo-alt me-1"></i> <asp:Literal ID="litLocation" runat="server" Mode="Encode" Text="Location not specified" />
                         </span>
                         <span class="badge bg-light text-muted border rounded-pill px-3 py-1 fw-semibold" style="font-size: 0.75rem;">
-                            <i class="bi bi-people me-1"></i> <asp:Literal ID="litTeamSize" runat="server" Text="12 Members" />
+                            <i class="bi bi-people me-1"></i> <asp:Literal ID="litTeamSize" runat="server" Mode="Encode" Text="0 Members" />
                         </span>
                     </div>
                 </div>
@@ -94,7 +94,7 @@
             <div class="fl-card mb-4 p-4">
                 <h5 class="fw-bold mb-3 text-dark">About the Company</h5>
                 <p class="text-secondary lh-base mb-0" style="font-size: 0.92rem; color: #475569 !important; line-height: 1.65;">
-                    <asp:Literal ID="litAbout" runat="server" Text="NeuroSync is building the next generation of non-invasive neural interfaces designed specifically for knowledge workers. Our proprietary headset and software suite allows professionals to interact with complex digital environments using thought-intent, drastically reducing physical fatigue and increasing productivity in remote work settings. Founded by researchers from MIT and Stanford, we are currently in closed beta with select enterprise partners." />
+                    <asp:Literal ID="litAbout" runat="server" Mode="Encode" Text="No company overview added yet." />
                 </p>
             </div>
 
@@ -123,6 +123,9 @@
                         </ItemTemplate>
                     </asp:Repeater>
                 </div>
+                <asp:Panel ID="pnlNoMembers" runat="server" Visible="false" CssClass="text-center py-4 text-muted small">
+                    No team members listed yet.
+                </asp:Panel>
             </div>
         </div>
 
@@ -133,7 +136,7 @@
                 <div class="fl-card-header mb-3">
                     <h5 class="fw-bold mb-0 text-dark">Open Roles</h5>
                     <span class="badge bg-light text-muted border rounded-circle" style="width: 24px; height: 24px; display:inline-flex; align-items:center; justify-content:center; font-size: 0.72rem;">
-                        <asp:Literal ID="litRoleCount" runat="server" Mode="Encode" Text="3" />
+                        <asp:Literal ID="litRoleCount" runat="server" Mode="Encode" Text="0" />
                     </span>
                 </div>
 
@@ -148,10 +151,13 @@
                             </div>
                         </ItemTemplate>
                     </asp:Repeater>
+                    <asp:Panel ID="pnlNoRoles" runat="server" Visible="false" CssClass="text-center py-3 text-muted small">
+                        No open positions listed right now.
+                    </asp:Panel>
                 </div>
 
-                <a id="lnkCareersPage" runat="server" href="#open-roles" class="btn-fl-outline w-100 justify-content-center">
-                    Explore Open Positions
+                <a id="lnkCareersPage" runat="server" href="StartupDetails.aspx" class="btn-fl-outline w-100 justify-content-center">
+                    View Startup &amp; Apply
                 </a>
             </div>
 
@@ -172,6 +178,9 @@
                             </div>
                         </ItemTemplate>
                     </asp:Repeater>
+                    <asp:Panel ID="pnlNoUpdates" runat="server" Visible="false" CssClass="text-center py-3 text-muted small">
+                        No activity updates yet.
+                    </asp:Panel>
                 </div>
             </div>
         </div>

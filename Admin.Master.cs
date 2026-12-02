@@ -41,6 +41,12 @@ namespace FoundrLink
                 string name = SecurityHelper.GetCurrentUserName();
                 litAdminName.Text = name;
                 litAdminTopName.Text = name;
+                string avatar = SecurityHelper.GetCurrentUserAvatar();
+                if (!string.IsNullOrWhiteSpace(avatar))
+                {
+                    imgAdminAvatar.ImageUrl = avatar;
+                    imgAdminTopAvatar.ImageUrl = avatar;
+                }
                 HighlightActiveNav();
             }
         }

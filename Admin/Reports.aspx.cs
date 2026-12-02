@@ -33,9 +33,14 @@ namespace FoundrLink.Admin
 
         protected void Page_Load(object sender, EventArgs e)
         {
-            if (!SecurityHelper.IsUserLoggedIn() || !SecurityHelper.IsUserAdmin())
+            if (!SecurityHelper.IsUserLoggedIn())
             {
                 Response.Redirect("~/Login.aspx?returnUrl=" + Server.UrlEncode(Request.RawUrl));
+                return;
+            }
+            if (!SecurityHelper.IsUserAdmin())
+            {
+                Response.Redirect("~/Dashboard.aspx");
                 return;
             }
 
@@ -177,32 +182,32 @@ namespace FoundrLink.Admin
                 return;
             }
 
-            int reportId = Convert.ToInt32(e.CommandArgument);
+            if (!int.TryParse(e.CommandArgument?.ToString(), out int reportId) || reportId <= 0) return;
 
             try
             {
                 if (e.CommandName == "Resolve")
                 {
                     string sql = "UPDATE dbo.ModerationReports SET Status = 'Resolved', ResolvedAt = SYSUTCDATETIME() WHERE ReportId = @Id";
-                    DbHelper.ExecuteNonQuery(sql, new SqlParameter("@Id", reportId));
+                    int rows = DbHelper.ExecuteNonQuery(sql, new SqlParameter("@Id", reportId));
 
-                    ShowAlert("Ticket successfully marked as <strong>Resolved</strong>.", "success");
+                    ShowAlert(rows > 0 ? "Ticket successfully marked as <strong>Resolved</strong>." : "Report ticket could not be found.", rows > 0 ? "success" : "warning");
                     LoadReports();
                 }
                 else if (e.CommandName == "Dismiss")
                 {
                     string sql = "UPDATE dbo.ModerationReports SET Status = 'Dismissed', ResolvedAt = SYSUTCDATETIME() WHERE ReportId = @Id";
-                    DbHelper.ExecuteNonQuery(sql, new SqlParameter("@Id", reportId));
+                    int rows = DbHelper.ExecuteNonQuery(sql, new SqlParameter("@Id", reportId));
 
-                    ShowAlert("Ticket marked as <strong>Dismissed</strong>.", "secondary");
+                    ShowAlert(rows > 0 ? "Ticket marked as <strong>Dismissed</strong>." : "Report ticket could not be found.", rows > 0 ? "secondary" : "warning");
                     LoadReports();
                 }
                 else if (e.CommandName == "Reopen")
                 {
                     string sql = "UPDATE dbo.ModerationReports SET Status = 'Pending', ResolvedAt = NULL WHERE ReportId = @Id";
-                    DbHelper.ExecuteNonQuery(sql, new SqlParameter("@Id", reportId));
+                    int rows = DbHelper.ExecuteNonQuery(sql, new SqlParameter("@Id", reportId));
 
-                    ShowAlert("Ticket has been <strong>Reopened</strong> for investigation.", "warning");
+                    ShowAlert(rows > 0 ? "Ticket has been <strong>Reopened</strong> for investigation." : "Report ticket could not be found.", rows > 0 ? "warning" : "warning");
                     LoadReports();
                 }
             }

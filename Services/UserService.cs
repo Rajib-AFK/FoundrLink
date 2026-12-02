@@ -84,11 +84,11 @@ namespace FoundrLink.Services
                         cmdUser.Parameters.Add(new SqlParameter("@Email", SqlDbType.NVarChar) { Value = email.Trim() });
                         cmdUser.Parameters.Add(new SqlParameter("@PasswordHash", SqlDbType.NVarChar) { Value = passwordHash });
                         cmdUser.Parameters.Add(new SqlParameter("@Role", SqlDbType.NVarChar) { Value = role.Trim() });
-                        cmdUser.Parameters.Add(new SqlParameter("@Title", SqlDbType.NVarChar) { Value = role == "Investor" ? "Angel Investor" : "Founder & CEO" });
-                        cmdUser.Parameters.Add(new SqlParameter("@Location", SqlDbType.NVarChar) { Value = "Mumbai, India" });
-                        cmdUser.Parameters.Add(new SqlParameter("@Bio", SqlDbType.NVarChar) { Value = "Passionate founder building next-gen scalable products." });
+                        cmdUser.Parameters.Add(new SqlParameter("@Title", SqlDbType.NVarChar) { Value = role.Trim() });
+                        cmdUser.Parameters.Add(new SqlParameter("@Location", SqlDbType.NVarChar) { Value = DBNull.Value });
+                        cmdUser.Parameters.Add(new SqlParameter("@Bio", SqlDbType.NVarChar) { Value = DBNull.Value });
                         cmdUser.Parameters.Add(new SqlParameter("@AvatarUrl", SqlDbType.NVarChar) { Value = defaultAvatar });
-                        cmdUser.Parameters.Add(new SqlParameter("@Company", SqlDbType.NVarChar) { Value = "FoundrLink" });
+                        cmdUser.Parameters.Add(new SqlParameter("@Company", SqlDbType.NVarChar) { Value = DBNull.Value });
 
                         object newId = cmdUser.ExecuteScalar();
                         if (newId == null || !int.TryParse(newId.ToString(), out createdUserId))
@@ -99,7 +99,7 @@ namespace FoundrLink.Services
 
                     string insertProfileQuery = @"
                         INSERT INTO dbo.FounderProfiles (UserId, PlatformImpactConnections, PlatformImpactIntros, PlatformImpactTeams, PlatformImpactSaved, Interests, Skills, Availability, BaseLocation, ProfileCompletionPercentage)
-                        VALUES (@UserId, 0, 0, 0, 0, 'SaaS, FinTech, Early Stage', 'Product, Engineering', 'Full-time', 'India', 60);";
+                        VALUES (@UserId, 0, 0, 0, 0, NULL, NULL, 'Full-time', NULL, 25);";
 
                     using (var cmdProfile = new SqlCommand(insertProfileQuery, conn, tx))
                     {
@@ -160,14 +160,23 @@ namespace FoundrLink.Services
                 object newId = DbHelper.ExecuteScalar(insertSql, p);
                 if (newId != null && int.TryParse(newId.ToString(), out int userId))
                 {
-                    return ServiceResult<int>.Ok(userId, $"User <strong>{fullName}</strong> created successfully.");
+                    return ServiceResult<int>.Ok(userId, $"User <strong>{System.Web.HttpUtility.HtmlEncode(fullName)}</strong> created successfully.");
                 }
                 return ServiceResult<int>.Fail("Failed to create user record.");
+            }
+            catch (SqlException sqlEx)
+            {
+                System.Diagnostics.Trace.TraceError("CreateUserByAdmin SQL error: " + sqlEx);
+                if (sqlEx.Number == 2627 || sqlEx.Number == 2601)
+                    return ServiceResult<int>.Fail("A user with this email address already exists.");
+                if (sqlEx.Number == 547)
+                    return ServiceResult<int>.Fail("The selected role or status is not permitted by database constraints.");
+                return ServiceResult<int>.Fail("A database error occurred while creating the user.");
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Trace.TraceError("CreateUserByAdmin error: " + ex);
-                return ServiceResult<int>.Fail("Error creating user: " + ex.Message);
+                return ServiceResult<int>.Fail("An error occurred while creating the user.");
             }
         }
 
@@ -272,10 +281,17 @@ namespace FoundrLink.Services
                     ? ServiceResult.Ok($"User role updated to {newRole}.") 
                     : ServiceResult.Fail("User not found.");
             }
+            catch (SqlException sqlEx)
+            {
+                System.Diagnostics.Trace.TraceError("UpdateUserRole SQL error: " + sqlEx);
+                if (sqlEx.Number == 547)
+                    return ServiceResult.Fail("The selected role is not permitted by database constraints.");
+                return ServiceResult.Fail("A database error occurred while updating user role.");
+            }
             catch (Exception ex)
             {
                 System.Diagnostics.Trace.TraceError("UpdateUserRole error: " + ex);
-                return ServiceResult.Fail("Error updating user role: " + ex.Message);
+                return ServiceResult.Fail("An error occurred while updating user role.");
             }
         }
 

@@ -38,9 +38,14 @@ namespace FoundrLink.Admin
 
         protected void Page_Load(object sender, EventArgs e)
         {
-            if (!SecurityHelper.IsUserLoggedIn() || !SecurityHelper.IsUserAdmin())
+            if (!SecurityHelper.IsUserLoggedIn())
             {
                 Response.Redirect("~/Login.aspx?returnUrl=" + Server.UrlEncode(Request.RawUrl));
+                return;
+            }
+            if (!SecurityHelper.IsUserAdmin())
+            {
+                Response.Redirect("~/Dashboard.aspx");
                 return;
             }
 
@@ -248,7 +253,7 @@ namespace FoundrLink.Admin
                 return;
             }
 
-            int userId = Convert.ToInt32(e.CommandArgument);
+            if (!int.TryParse(e.CommandArgument?.ToString(), out int userId) || userId <= 0) return;
             int currentAdminId = SecurityHelper.GetCurrentUserId().Value;
 
             try

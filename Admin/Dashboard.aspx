@@ -65,11 +65,11 @@
                 </div>
                 <div>
                     <h2 class="fw-bold text-dark mb-2" style="font-size: 2.25rem; line-height: 1; letter-spacing: -0.03em;">
-                        <asp:Literal ID="litTotalUsers" runat="server" Text="2,486" />
+                        <asp:Literal ID="litTotalUsers" runat="server" Text="0" />
                     </h2>
-                    <div class="d-flex align-items-center gap-1 text-success small fw-semibold" style="font-size: 0.8rem;">
-                        <i class="bi bi-arrow-up-right"></i>
-                        <span>+12.5% from last month</span>
+                    <div class="d-flex align-items-center gap-1 text-secondary small fw-semibold" style="font-size: 0.8rem;">
+                        <i class="bi bi-people"></i>
+                        <span>Registered platform members</span>
                     </div>
                 </div>
             </div>
@@ -86,11 +86,11 @@
                 </div>
                 <div>
                     <h2 class="fw-bold text-dark mb-2" style="font-size: 2.25rem; line-height: 1; letter-spacing: -0.03em;">
-                        <asp:Literal ID="litActiveStartups" runat="server" Text="184" />
+                        <asp:Literal ID="litActiveStartups" runat="server" Text="0" />
                     </h2>
-                    <div class="d-flex align-items-center gap-1 text-success small fw-semibold" style="font-size: 0.8rem;">
-                        <i class="bi bi-arrow-up-right"></i>
-                        <span>+8 new this week</span>
+                    <div class="d-flex align-items-center gap-1 text-secondary small fw-semibold" style="font-size: 0.8rem;">
+                        <i class="bi bi-check-circle"></i>
+                        <span>Published startup listings</span>
                     </div>
                 </div>
             </div>
@@ -107,7 +107,7 @@
                 </div>
                 <div>
                     <h2 class="fw-bold text-dark mb-2" style="font-size: 2.25rem; line-height: 1; letter-spacing: -0.03em;">
-                        <asp:Literal ID="litPendingReports" runat="server" Text="12" />
+                        <asp:Literal ID="litPendingReports" runat="server" Text="0" />
                     </h2>
                     <div class="d-flex align-items-center gap-1 text-secondary small fw-semibold" style="font-size: 0.8rem;">
                         <i class="bi bi-clock"></i>
@@ -126,8 +126,8 @@
         <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
             <h5 class="fw-bold text-dark mb-0 fs-5">Platform Activity</h5>
             <div class="d-flex align-items-center gap-2">
-                <button type="button" class="btn btn-sm text-white px-3 py-1 rounded-pill fw-semibold shadow-none border-0" style="background:#0F172A; font-size: 0.75rem;">7 Days</button>
-                <button type="button" class="btn btn-sm text-secondary px-3 py-1 rounded-pill fw-semibold shadow-none border" style="background:#F1F5F9; font-size: 0.75rem;">30 Days</button>
+                <asp:LinkButton ID="btnRange7" runat="server" CausesValidation="false" CommandArgument="7" OnClick="Range_Click" CssClass="btn btn-sm text-white px-3 py-1 rounded-pill fw-semibold shadow-none border-0 text-decoration-none" style="background:#0F172A; font-size: 0.75rem;">7 Days</asp:LinkButton>
+                <asp:LinkButton ID="btnRange30" runat="server" CausesValidation="false" CommandArgument="30" OnClick="Range_Click" CssClass="btn btn-sm text-secondary px-3 py-1 rounded-pill fw-semibold shadow-none border text-decoration-none" style="background:#F1F5F9; font-size: 0.75rem;">30 Days</asp:LinkButton>
             </div>
         </div>
         <div style="height: 270px; width: 100%;">
@@ -192,7 +192,7 @@
                                     </span>
                                 </td>
                                 <td class="py-3 px-3 text-end text-muted small" style="font-size: 0.78rem;">
-                                    <%# Eval("Status").ToString() == "Active" ? "Active" : "2h ago" %>
+                                    <%#: Eval("CreatedAt", "{0:MMM dd, yyyy}") %>
                                 </td>
                             </tr>
                         </ItemTemplate>
@@ -233,9 +233,9 @@
                                     <div class="text-muted" style="font-size: 0.72rem;"><%# Eval("Industry") %></div>
                                 </td>
                                 <td class="py-3 px-3">
-                                    <span class='<%# Eval("Status").ToString() == "Published" ? "badge bg-success-subtle text-success border border-success border-opacity-25 rounded-pill px-3 py-1 fw-medium" : "badge bg-light text-secondary border border-secondary-subtle rounded-pill px-3 py-1 fw-medium" %>' style="font-size: 0.75rem;">
-                                        <i class='<%# Eval("Status").ToString() == "Published" ? "bi bi-circle-fill me-1 text-success" : "bi bi-circle-fill me-1 text-secondary" %>' style="font-size: 0.45rem;"></i>
-                                        <%# Eval("Status").ToString() == "Published" ? "Approved" : "Under Review" %>
+                                    <span class='<%# (Eval("Status").ToString() == "Published" || Eval("Status").ToString() == "Active" || Eval("Status").ToString() == "Approved") ? "badge bg-success-subtle text-success border border-success border-opacity-25 rounded-pill px-3 py-1 fw-medium" : "badge bg-light text-secondary border border-secondary-subtle rounded-pill px-3 py-1 fw-medium" %>' style="font-size: 0.75rem;">
+                                        <i class='<%# (Eval("Status").ToString() == "Published" || Eval("Status").ToString() == "Active" || Eval("Status").ToString() == "Approved") ? "bi bi-circle-fill me-1 text-success" : "bi bi-circle-fill me-1 text-secondary" %>' style="font-size: 0.45rem;"></i>
+                                        <%#: (Eval("Status").ToString() == "Published" || Eval("Status").ToString() == "Active" || Eval("Status").ToString() == "Approved") ? "Approved" : Eval("Status").ToString() %>
                                     </span>
                                 </td>
                                 <td class="py-3 px-3 text-end">
@@ -268,6 +268,10 @@
             </div>
         </div>
     </div>
+    <asp:HiddenField ID="hfChartLabels" runat="server" Value="[]" />
+    <asp:HiddenField ID="hfChartUsers" runat="server" Value="[]" />
+    <asp:HiddenField ID="hfChartStartups" runat="server" Value="[]" />
+    <asp:HiddenField ID="hfChartCollabs" runat="server" Value="[]" />
 </asp:Content>
 
 <asp:Content ID="Content3" ContentPlaceHolderID="ScriptsContent" runat="server">
@@ -275,6 +279,19 @@
         document.addEventListener('DOMContentLoaded', function () {
             var ctx = document.getElementById('adminActivityChart');
             if (ctx && typeof Chart !== 'undefined') {
+                var labels = [];
+                var usersData = [];
+                var startupsData = [];
+                var collabsData = [];
+                try {
+                    labels = JSON.parse(document.getElementById('<%= hfChartLabels.ClientID %>').value || '[]');
+                    usersData = JSON.parse(document.getElementById('<%= hfChartUsers.ClientID %>').value || '[]');
+                    startupsData = JSON.parse(document.getElementById('<%= hfChartStartups.ClientID %>').value || '[]');
+                    collabsData = JSON.parse(document.getElementById('<%= hfChartCollabs.ClientID %>').value || '[]');
+                } catch (e) {
+                    console.warn('Admin chart dataset parse error', e);
+                }
+
                 var gradient = ctx.getContext('2d').createLinearGradient(0, 0, 0, 260);
                 gradient.addColorStop(0, 'rgba(16, 185, 129, 0.25)');
                 gradient.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
@@ -282,24 +299,24 @@
                 new Chart(ctx, {
                     type: 'line',
                     data: {
-                        labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                        labels: labels,
                         datasets: [
                             {
                                 label: 'New Users',
-                                data: [12, 19, 28, 45, 62, 78, 95],
+                                data: usersData,
                                 borderColor: '#10B981',
                                 backgroundColor: gradient,
                                 fill: true,
                                 tension: 0.45,
                                 borderWidth: 3,
-                                pointRadius: 5,
+                                pointRadius: 4,
                                 pointBackgroundColor: '#FFFFFF',
                                 pointBorderColor: '#10B981',
                                 pointBorderWidth: 2
                             },
                             {
                                 label: 'New Startups',
-                                data: [5, 8, 12, 18, 24, 30, 42],
+                                data: startupsData,
                                 borderColor: '#0F172A',
                                 borderDash: [5, 5],
                                 fill: false,
@@ -309,7 +326,7 @@
                             },
                             {
                                 label: 'Collab Requests',
-                                data: [2, 4, 7, 10, 14, 20, 26],
+                                data: collabsData,
                                 borderColor: '#64748B',
                                 fill: false,
                                 tension: 0.45,

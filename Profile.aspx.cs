@@ -19,8 +19,13 @@ namespace FoundrLink
             {
                 int targetUserId = 0;
 
-                if (!string.IsNullOrEmpty(Request.QueryString["id"]) && int.TryParse(Request.QueryString["id"], out int qId))
+                if (!string.IsNullOrEmpty(Request.QueryString["id"]))
                 {
+                    if (!int.TryParse(Request.QueryString["id"], out int qId) || qId <= 0)
+                    {
+                        Response.Redirect("~/FindCoFounders.aspx");
+                        return;
+                    }
                     targetUserId = qId;
                 }
                 else if (SecurityHelper.GetCurrentUserId().HasValue)
@@ -40,7 +45,18 @@ namespace FoundrLink
                 {
                     LoadProfile(targetUserId);
                 }
+                else
+                {
+                    Response.Redirect("~/FindCoFounders.aspx");
+                }
             }
+        }
+
+        private static string GetNonEmpty(object value, string fallback)
+        {
+            if (value == null || value == DBNull.Value) return fallback;
+            string s = value.ToString().Trim();
+            return string.IsNullOrEmpty(s) ? fallback : s;
         }
 
         private void LoadProfile(int userId)
@@ -48,7 +64,7 @@ namespace FoundrLink
             try
             {
                 string query = @"
-                    SELECT u.UserId, u.FullName, u.Title, u.Location, u.Bio, u.AvatarUrl, u.IsVerified, u.Company,
+                    SELECT u.UserId, u.FullName, u.Role, u.Title, u.Location, u.Bio, u.AvatarUrl, u.IsVerified, u.Company,
                            p.PlatformImpactConnections, p.PlatformImpactIntros, p.PlatformImpactTeams, p.PlatformImpactSaved,
                            p.Interests, p.Skills, p.ICanOffer, p.LookingFor, p.BaseLocation
                     FROM dbo.Users u
@@ -56,102 +72,111 @@ namespace FoundrLink
                     WHERE u.UserId = @UserId";
 
                 DataTable dt = DbHelper.ExecuteDataTable(query, DbHelper.CreateParam("@UserId", SqlDbType.Int, userId));
-                if (dt.Rows.Count > 0)
+                if (dt.Rows.Count == 0)
                 {
-                    DataRow r = dt.Rows[0];
-                    litFullName.Text = r["FullName"]?.ToString() ?? "Founder";
-                    litHeadline.Text = r["Title"]?.ToString() ?? "Founder & CEO";
-                    litLocation.Text = r["Location"]?.ToString() ?? "Mumbai, India";
-                    litIndustry.Text = r["Company"]?.ToString() ?? "SaaS, FinTech";
-
-                    bool isVerified = Convert.ToBoolean(r["IsVerified"] != DBNull.Value ? r["IsVerified"] : false);
-                    pnlVerified.Visible = isVerified;
-
-                    string avatar = r["AvatarUrl"]?.ToString();
-                    if (!string.IsNullOrEmpty(avatar))
-                    {
-                        imgAvatar.ImageUrl = avatar;
-                    }
-
-                    string bioText = r["Bio"]?.ToString() ?? "No bio provided yet.";
-                    litBio.Text = Server.HtmlEncode(bioText).Replace("\n", "<br/>");
-
-                    // Real database-derived platform impact metrics
-                    object connCount = DbHelper.ExecuteScalar("SELECT COUNT(1) FROM dbo.Connections WHERE (RequesterUserId = @UserId OR ReceiverUserId = @UserId) AND Status IN ('Accepted', 'Connected')",
-                        DbHelper.CreateParam("@UserId", SqlDbType.Int, userId));
-                    int conns = connCount != null ? Convert.ToInt32(connCount) : 0;
-                    if (conns == 0 && r["PlatformImpactConnections"] != DBNull.Value) conns = Convert.ToInt32(r["PlatformImpactConnections"]);
-                    litImpactConnections.Text = conns.ToString();
-
-                    object introCount = DbHelper.ExecuteScalar("SELECT COUNT(1) FROM dbo.ConnectionRequests WHERE (SenderId = @UserId OR ReceiverId = @UserId) AND Status = 'Accepted'",
-                        DbHelper.CreateParam("@UserId", SqlDbType.Int, userId));
-                    int intros = introCount != null ? Convert.ToInt32(introCount) : 0;
-                    if (intros == 0 && r["PlatformImpactIntros"] != DBNull.Value) intros = Convert.ToInt32(r["PlatformImpactIntros"]);
-                    litImpactIntros.Text = intros.ToString();
-
-                    object teamCount = DbHelper.ExecuteScalar("SELECT COUNT(1) FROM dbo.TeamMembers WHERE UserId = @UserId",
-                        DbHelper.CreateParam("@UserId", SqlDbType.Int, userId));
-                    int teams = teamCount != null ? Convert.ToInt32(teamCount) : 0;
-                    if (teams == 0 && r["PlatformImpactTeams"] != DBNull.Value) teams = Convert.ToInt32(r["PlatformImpactTeams"]);
-                    litImpactTeams.Text = teams.ToString();
-
-                    int saved = (r["PlatformImpactSaved"] != DBNull.Value) ? Convert.ToInt32(r["PlatformImpactSaved"]) : 0;
-                    litImpactSaved.Text = saved.ToString();
-
-                    string baseLoc = r["BaseLocation"]?.ToString();
-                    litBaseLocation.Text = !string.IsNullOrWhiteSpace(baseLoc) ? baseLoc : (!string.IsNullOrWhiteSpace(r["Location"]?.ToString()) ? r["Location"].ToString() : "Location Not Specified");
-
-                    // Split I Can Offer
-                    string canOfferStr = r["ICanOffer"]?.ToString();
-                    var canOfferList = new List<string>();
-                    if (!string.IsNullOrEmpty(canOfferStr))
-                    {
-                        foreach (var item in canOfferStr.Split(new[] { '\n', '\r', ';' }, StringSplitOptions.RemoveEmptyEntries))
-                        {
-                            if (!string.IsNullOrWhiteSpace(item)) canOfferList.Add(item.Trim());
-                        }
-                    }
-                    if (canOfferList.Count == 0)
-                    {
-                        canOfferList.Add("No specific offerings listed yet.");
-                    }
-                    rptCanOffer.DataSource = canOfferList;
-                    rptCanOffer.DataBind();
-
-                    // Split Looking For
-                    string lookingForStr = r["LookingFor"]?.ToString();
-                    var lookingForList = new List<string>();
-                    if (!string.IsNullOrEmpty(lookingForStr))
-                    {
-                        foreach (var item in lookingForStr.Split(new[] { '\n', '\r', ';' }, StringSplitOptions.RemoveEmptyEntries))
-                        {
-                            if (!string.IsNullOrWhiteSpace(item)) lookingForList.Add(item.Trim());
-                        }
-                    }
-                    if (lookingForList.Count == 0)
-                    {
-                        lookingForList.Add("Open to co-founder and startup connections.");
-                    }
-                    rptLookingFor.DataSource = lookingForList;
-                    rptLookingFor.DataBind();
-
-                    // Split Interests
-                    string interestsStr = r["Interests"]?.ToString();
-                    var interestsList = new List<string>();
-                    if (!string.IsNullOrEmpty(interestsStr))
-                    {
-                        foreach (var item in interestsStr.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries))
-                        {
-                            if (!string.IsNullOrWhiteSpace(item)) interestsList.Add(item.Trim());
-                        }
-                    }
-                    if (interestsList.Count == 0)
-                    {
-                        interestsList.Add("Startups");
-                    }
-                    rptInterests.DataSource = interestsList;
-                    rptInterests.DataBind();
+                    Response.Redirect("~/FindCoFounders.aspx");
+                    return;
                 }
+
+                DataRow r = dt.Rows[0];
+                litFullName.Text = GetNonEmpty(r["FullName"], "Member");
+                string role = GetNonEmpty(r["Role"], string.Empty);
+                litHeadline.Text = GetNonEmpty(r["Title"], string.IsNullOrEmpty(role) ? "Role not specified" : role);
+                litLocation.Text = GetNonEmpty(r["Location"], "Location not specified");
+                string company = GetNonEmpty(r["Company"], string.Empty);
+                string interestsRaw = GetNonEmpty(r["Interests"], string.Empty);
+                litIndustry.Text = !string.IsNullOrEmpty(company)
+                    ? company
+                    : (!string.IsNullOrEmpty(interestsRaw) ? interestsRaw : "Industry not specified");
+
+                bool isVerified = Convert.ToBoolean(r["IsVerified"] != DBNull.Value ? r["IsVerified"] : false);
+                pnlVerified.Visible = isVerified;
+
+                string avatar = GetNonEmpty(r["AvatarUrl"], string.Empty);
+                if (!string.IsNullOrEmpty(avatar))
+                {
+                    imgAvatar.ImageUrl = avatar;
+                }
+
+                string bioText = GetNonEmpty(r["Bio"], "No bio provided yet.");
+                litBio.Text = Server.HtmlEncode(bioText).Replace("\n", "<br/>");
+
+                // Real database-derived platform impact metrics
+                object connCount = DbHelper.ExecuteScalar("SELECT COUNT(1) FROM dbo.Connections WHERE (RequesterUserId = @UserId OR ReceiverUserId = @UserId) AND Status IN ('Accepted', 'Connected')",
+                    DbHelper.CreateParam("@UserId", SqlDbType.Int, userId));
+                int conns = connCount != null && connCount != DBNull.Value ? Convert.ToInt32(connCount) : 0;
+                if (conns == 0 && r["PlatformImpactConnections"] != DBNull.Value) conns = Convert.ToInt32(r["PlatformImpactConnections"]);
+                litImpactConnections.Text = conns.ToString();
+
+                object introCount = DbHelper.ExecuteScalar("SELECT COUNT(1) FROM dbo.ConnectionRequests WHERE (SenderId = @UserId OR ReceiverId = @UserId) AND Status = 'Accepted'",
+                    DbHelper.CreateParam("@UserId", SqlDbType.Int, userId));
+                int intros = introCount != null && introCount != DBNull.Value ? Convert.ToInt32(introCount) : 0;
+                if (intros == 0 && r["PlatformImpactIntros"] != DBNull.Value) intros = Convert.ToInt32(r["PlatformImpactIntros"]);
+                litImpactIntros.Text = intros.ToString();
+
+                object teamCount = DbHelper.ExecuteScalar("SELECT COUNT(1) FROM dbo.TeamMembers WHERE UserId = @UserId",
+                    DbHelper.CreateParam("@UserId", SqlDbType.Int, userId));
+                int teams = teamCount != null && teamCount != DBNull.Value ? Convert.ToInt32(teamCount) : 0;
+                if (teams == 0 && r["PlatformImpactTeams"] != DBNull.Value) teams = Convert.ToInt32(r["PlatformImpactTeams"]);
+                litImpactTeams.Text = teams.ToString();
+
+                int saved = (r["PlatformImpactSaved"] != DBNull.Value) ? Convert.ToInt32(r["PlatformImpactSaved"]) : 0;
+                litImpactSaved.Text = saved.ToString();
+
+                string baseLoc = GetNonEmpty(r["BaseLocation"], string.Empty);
+                litBaseLocation.Text = !string.IsNullOrEmpty(baseLoc) ? baseLoc : GetNonEmpty(r["Location"], "Location not specified");
+
+                // Split I Can Offer
+                string canOfferStr = GetNonEmpty(r["ICanOffer"], string.Empty);
+                var canOfferList = new List<string>();
+                if (!string.IsNullOrEmpty(canOfferStr))
+                {
+                    foreach (var item in canOfferStr.Split(new[] { '\n', '\r', ';' }, StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        if (!string.IsNullOrWhiteSpace(item)) canOfferList.Add(item.Trim());
+                    }
+                }
+                if (canOfferList.Count == 0)
+                {
+                    canOfferList.Add("No specific offerings listed yet.");
+                }
+                rptCanOffer.DataSource = canOfferList;
+                rptCanOffer.DataBind();
+
+                // Split Looking For
+                string lookingForStr = GetNonEmpty(r["LookingFor"], string.Empty);
+                var lookingForList = new List<string>();
+                if (!string.IsNullOrEmpty(lookingForStr))
+                {
+                    foreach (var item in lookingForStr.Split(new[] { '\n', '\r', ';' }, StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        if (!string.IsNullOrWhiteSpace(item)) lookingForList.Add(item.Trim());
+                    }
+                }
+                if (lookingForList.Count == 0)
+                {
+                    lookingForList.Add("No collaboration preferences listed yet.");
+                }
+                rptLookingFor.DataSource = lookingForList;
+                rptLookingFor.DataBind();
+
+                // Split Interests & Skills
+                var interestsList = new List<string>();
+                string combinedTags = string.Join(",", new[] { interestsRaw, GetNonEmpty(r["Skills"], string.Empty) });
+                foreach (var item in combinedTags.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    string trimmed = item.Trim();
+                    if (!string.IsNullOrWhiteSpace(trimmed) && !interestsList.Contains(trimmed))
+                    {
+                        interestsList.Add(trimmed);
+                    }
+                }
+                if (interestsList.Count == 0)
+                {
+                    interestsList.Add("No skills or interests added");
+                }
+                rptInterests.DataSource = interestsList;
+                rptInterests.DataBind();
 
                 // Load User's Startup Preview
                 string startupQuery = @"
@@ -166,45 +191,48 @@ namespace FoundrLink
                 {
                     DataRow sr = dtStartup.Rows[0];
                     int sId = Convert.ToInt32(sr["StartupId"]);
-                    string logo = sr["LogoUrl"]?.ToString();
+                    string logo = GetNonEmpty(sr["LogoUrl"], string.Empty);
                     if (!string.IsNullOrEmpty(logo))
                     {
                         imgStartupLogo.ImageUrl = logo;
                     }
 
-                    string web = sr["WebsiteUrl"]?.ToString();
-                    if (!string.IsNullOrWhiteSpace(web))
+                    string web = GetNonEmpty(sr["WebsiteUrl"], string.Empty);
+                    if (!string.IsNullOrEmpty(web) && _validationService.ValidateUrl(web, false, out _))
                     {
                         litStartupWebsite.Text = web.Replace("https://", "").Replace("http://", "");
-                        lnkStartupWebsite.HRef = web.StartsWith("http") ? web : "https://" + web;
+                        lnkStartupWebsite.HRef = web;
+                        lnkStartupWebsite.Target = "_blank";
                     }
                     else
                     {
-                        litStartupWebsite.Text = sr["Name"]?.ToString() ?? "Startup Details";
+                        litStartupWebsite.Text = GetNonEmpty(sr["Name"], "Startup Details");
                         lnkStartupWebsite.HRef = "StartupDetails.aspx?id=" + sId;
+                        lnkStartupWebsite.Attributes.Remove("target");
                     }
 
-                    litStartupStage.Text = sr["Stage"]?.ToString() ?? "SEED STAGE";
-                    litFoundedYear.Text = sr["FoundedYear"]?.ToString() ?? "-";
-                    litTeamSize.Text = sr["TeamSize"]?.ToString() ?? "1";
+                    litStartupStage.Text = GetNonEmpty(sr["Stage"], "N/A");
+                    litFoundedYear.Text = sr["FoundedYear"] != DBNull.Value ? sr["FoundedYear"].ToString() : "-";
+                    litTeamSize.Text = sr["TeamSize"] != DBNull.Value ? sr["TeamSize"].ToString() : "1";
 
                     decimal funding = (sr["FundingRaised"] != DBNull.Value) ? Convert.ToDecimal(sr["FundingRaised"]) : 0m;
                     decimal mrr = (sr["MRR"] != DBNull.Value) ? Convert.ToDecimal(sr["MRR"]) : 0m;
                     litFunding.Text = funding > 0 ? "₹" + funding.ToString("N0") : "₹0";
                     litMRR.Text = mrr > 0 ? "₹" + mrr.ToString("N0") : "₹0";
 
-                    litStartupDescription.Text = sr["ShortDescription"]?.ToString() ?? sr["Tagline"]?.ToString() ?? "Innovative venture on FoundrLink.";
+                    litStartupDescription.Text = GetNonEmpty(sr["ShortDescription"], GetNonEmpty(sr["Tagline"], "No startup description added yet."));
                 }
                 else
                 {
-                    litStartupWebsite.Text = "Create / Explore Startups";
+                    litStartupWebsite.Text = "No active startup yet";
                     lnkStartupWebsite.HRef = "ExploreStartups.aspx";
+                    lnkStartupWebsite.Attributes.Remove("target");
                     litStartupStage.Text = "NONE";
                     litFoundedYear.Text = "-";
                     litTeamSize.Text = "-";
                     litFunding.Text = "₹0";
                     litMRR.Text = "₹0";
-                    litStartupDescription.Text = "This member has not published an active startup profile yet.";
+                    litStartupDescription.Text = "This member has not created a startup listing yet.";
                 }
 
                 TargetUserId = userId;
@@ -234,20 +262,51 @@ namespace FoundrLink
             }
 
             int currentUserId = SecurityHelper.GetCurrentUserId().Value;
-            if (currentUserId == TargetUserId) return;
+            if (currentUserId == TargetUserId || TargetUserId <= 0) return;
 
             try
             {
+                object connectedObj = DbHelper.ExecuteScalar(
+                    @"SELECT COUNT(1) FROM dbo.Connections 
+                      WHERE ((RequesterUserId = @U1 AND ReceiverUserId = @U2) OR (RequesterUserId = @U2 AND ReceiverUserId = @U1))
+                        AND Status IN ('Connected', 'Accepted')",
+                    DbHelper.CreateParam("@U1", SqlDbType.Int, currentUserId),
+                    DbHelper.CreateParam("@U2", SqlDbType.Int, TargetUserId));
+
+                if (connectedObj != null && connectedObj != DBNull.Value && Convert.ToInt32(connectedObj) > 0)
+                {
+                    pnlProfileAlert.CssClass = "alert alert-info alert-dismissible fade show rounded-3 shadow-sm mb-4";
+                    pnlProfileAlert.Visible = true;
+                    litProfileAlertMessage.Text = "You are already connected with this member.";
+                    return;
+                }
+
+                object pendingObj = DbHelper.ExecuteScalar(
+                    @"SELECT COUNT(1) FROM dbo.ConnectionRequests 
+                      WHERE ((SenderId = @U1 AND ReceiverId = @U2) OR (SenderId = @U2 AND ReceiverId = @U1))
+                        AND Status = 'Pending'",
+                    DbHelper.CreateParam("@U1", SqlDbType.Int, currentUserId),
+                    DbHelper.CreateParam("@U2", SqlDbType.Int, TargetUserId));
+
+                if (pendingObj != null && pendingObj != DBNull.Value && Convert.ToInt32(pendingObj) > 0)
+                {
+                    pnlProfileAlert.CssClass = "alert alert-info alert-dismissible fade show rounded-3 shadow-sm mb-4";
+                    pnlProfileAlert.Visible = true;
+                    litProfileAlertMessage.Text = "A pending connection request already exists with this member.";
+                    return;
+                }
+
                 string insertSql = @"
-                    IF NOT EXISTS (SELECT 1 FROM dbo.ConnectionRequests WHERE SenderId = @SenderId AND ReceiverId = @ReceiverId)
-                    BEGIN
-                        INSERT INTO dbo.ConnectionRequests (SenderId, ReceiverId, Note, Status, CreatedAt)
-                        VALUES (@SenderId, @ReceiverId, 'Hi, I would love to connect with you on FoundrLink!', 'Pending', SYSUTCDATETIME());
-                    END";
+                    INSERT INTO dbo.ConnectionRequests (SenderId, ReceiverId, Note, Status, CreatedAt)
+                    VALUES (@SenderId, @ReceiverId, 'Hi, I would love to connect with you on FoundrLink!', 'Pending', SYSUTCDATETIME());
+
+                    INSERT INTO dbo.Notifications (UserId, Title, Message, NotificationType, ActionRequired, IsRead, CreatedAt)
+                    VALUES (@ReceiverId, 'New Connection Request', @SenderName + ' sent you a connection request.', 'Requests', 1, 0, SYSUTCDATETIME());";
 
                 DbHelper.ExecuteNonQuery(insertSql,
                     DbHelper.CreateParam("@SenderId", SqlDbType.Int, currentUserId),
-                    DbHelper.CreateParam("@ReceiverId", SqlDbType.Int, TargetUserId));
+                    DbHelper.CreateParam("@ReceiverId", SqlDbType.Int, TargetUserId),
+                    DbHelper.CreateParam("@SenderName", SqlDbType.NVarChar, SecurityHelper.GetCurrentUserName()));
 
                 pnlProfileAlert.CssClass = "alert alert-success alert-dismissible fade show rounded-3 shadow-sm mb-4";
                 pnlProfileAlert.Visible = true;
@@ -256,6 +315,9 @@ namespace FoundrLink
             catch (Exception ex)
             {
                 System.Diagnostics.Trace.TraceError("Profile connect error: " + ex);
+                pnlProfileAlert.CssClass = "alert alert-danger alert-dismissible fade show rounded-3 shadow-sm mb-4";
+                pnlProfileAlert.Visible = true;
+                litProfileAlertMessage.Text = "Unable to send connection request right now.";
             }
         }
 
@@ -355,7 +417,7 @@ namespace FoundrLink
                 }
 
                 string reportCode = "#RPT-" + Guid.NewGuid().ToString("N").Substring(0, 6).ToUpper();
-                string priority = (category == "Suspicious Activity" || category == "Harassment") ? "High" : "Normal";
+                string priority = (category == "Suspicious Activity" || category == "Harassment" || category == "Inappropriate Content") ? "High" : "Medium";
 
                 string insertSql = @"
                     INSERT INTO dbo.ModerationReports 

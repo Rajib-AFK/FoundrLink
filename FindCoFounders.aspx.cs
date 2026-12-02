@@ -15,6 +15,8 @@ namespace FoundrLink
 
         protected void Page_Load(object sender, EventArgs e)
         {
+            pnlFounderAlert.Visible = false;
+
             if (!IsPostBack)
             {
                 _activeSkill = "";
@@ -25,6 +27,26 @@ namespace FoundrLink
             {
                 _activeSkill = ViewState["ActiveSkill"]?.ToString() ?? "";
             }
+        }
+
+        private void UpdateSkillPillStyles()
+        {
+            const string activeCls = "badge bg-dark text-white text-decoration-none py-2 px-3";
+            const string inactiveCls = "badge bg-light text-dark border text-decoration-none py-2 px-3";
+
+            SetSkillPill(btnSkillReact, "React", activeCls, inactiveCls);
+            SetSkillPill(btnSkillPython, "Python", activeCls, inactiveCls);
+            SetSkillPill(btnSkillAI, "AI/ML", activeCls, inactiveCls);
+            SetSkillPill(btnSkillFintech, "Sales", activeCls, inactiveCls);
+        }
+
+        private void SetSkillPill(LinkButton btn, string label, string activeCls, string inactiveCls)
+        {
+            bool isActive = string.Equals(_activeSkill, label, StringComparison.OrdinalIgnoreCase);
+            btn.CssClass = isActive ? activeCls : inactiveCls;
+            btn.Text = isActive
+                ? Server.HtmlEncode(label) + " <i class=\"bi bi-x ms-1\"></i>"
+                : Server.HtmlEncode(label);
         }
 
         private void LoadFounders()
@@ -93,6 +115,9 @@ namespace FoundrLink
                 litCount.Text = dt.Rows.Count.ToString();
                 rptFounders.DataSource = dt;
                 rptFounders.DataBind();
+                rptFounders.Visible = dt.Rows.Count > 0;
+                pnlNoFounders.Visible = dt.Rows.Count == 0;
+                UpdateSkillPillStyles();
             }
             catch (Exception ex)
             {
@@ -161,26 +186,49 @@ namespace FoundrLink
                     return;
                 }
 
+                if (!int.TryParse(e.CommandArgument?.ToString(), out int receiverId) || receiverId <= 0) return;
                 int senderId = currentUserId.Value;
-                int receiverId = Convert.ToInt32(e.CommandArgument);
 
                 if (senderId == receiverId)
                 {
-                    ScriptManager.RegisterStartupScript(this, GetType(), "selfConnect", "alert('You cannot connect with yourself.');", true);
+                    ShowFounderAlert("You cannot connect with yourself.", "warning");
                     return;
                 }
 
                 try
                 {
-                    string sql = @"
-                        IF NOT EXISTS (SELECT 1 FROM dbo.ConnectionRequests WHERE SenderId = @SenderId AND ReceiverId = @ReceiverId AND Status = 'Pending')
-                        BEGIN
-                            INSERT INTO dbo.ConnectionRequests (SenderId, ReceiverId, Note, Status, CreatedAt)
-                            VALUES (@SenderId, @ReceiverId, 'Hi, I would love to connect with you on FoundrLink!', 'Pending', SYSUTCDATETIME());
+                    object connectedObj = DbHelper.ExecuteScalar(
+                        @"SELECT COUNT(1) FROM dbo.Connections 
+                          WHERE ((RequesterUserId = @U1 AND ReceiverUserId = @U2) OR (RequesterUserId = @U2 AND ReceiverUserId = @U1))
+                            AND Status IN ('Connected', 'Accepted')",
+                        DbHelper.CreateParam("@U1", SqlDbType.Int, senderId),
+                        DbHelper.CreateParam("@U2", SqlDbType.Int, receiverId));
 
-                            INSERT INTO dbo.Notifications (UserId, Title, Message, NotificationType, ActionRequired, IsRead, CreatedAt)
-                            VALUES (@ReceiverId, 'New Connection Request', @SenderName + ' sent you a connection request.', 'Requests', 1, 0, SYSUTCDATETIME());
-                        END";
+                    if (connectedObj != null && connectedObj != DBNull.Value && Convert.ToInt32(connectedObj) > 0)
+                    {
+                        ShowFounderAlert("You are already connected with this member.", "info");
+                        return;
+                    }
+
+                    object pendingObj = DbHelper.ExecuteScalar(
+                        @"SELECT COUNT(1) FROM dbo.ConnectionRequests 
+                          WHERE ((SenderId = @U1 AND ReceiverId = @U2) OR (SenderId = @U2 AND ReceiverId = @U1))
+                            AND Status = 'Pending'",
+                        DbHelper.CreateParam("@U1", SqlDbType.Int, senderId),
+                        DbHelper.CreateParam("@U2", SqlDbType.Int, receiverId));
+
+                    if (pendingObj != null && pendingObj != DBNull.Value && Convert.ToInt32(pendingObj) > 0)
+                    {
+                        ShowFounderAlert("A pending connection request already exists with this member.", "info");
+                        return;
+                    }
+
+                    string sql = @"
+                        INSERT INTO dbo.ConnectionRequests (SenderId, ReceiverId, Note, Status, CreatedAt)
+                        VALUES (@SenderId, @ReceiverId, 'Hi, I would love to connect with you on FoundrLink!', 'Pending', SYSUTCDATETIME());
+
+                        INSERT INTO dbo.Notifications (UserId, Title, Message, NotificationType, ActionRequired, IsRead, CreatedAt)
+                        VALUES (@ReceiverId, 'New Connection Request', @SenderName + ' sent you a connection request.', 'Requests', 1, 0, SYSUTCDATETIME());";
 
                     string senderName = SecurityHelper.GetCurrentUserName();
                     DbHelper.ExecuteNonQuery(sql,
@@ -188,14 +236,21 @@ namespace FoundrLink
                         DbHelper.CreateParam("@ReceiverId", SqlDbType.Int, receiverId),
                         DbHelper.CreateParam("@SenderName", SqlDbType.NVarChar, senderName));
 
-                    ScriptManager.RegisterStartupScript(this, GetType(), "connected", "alert('Connection request sent successfully!');", true);
+                    ShowFounderAlert("Connection request sent successfully!", "success");
                 }
                 catch (Exception ex)
                 {
                     System.Diagnostics.Trace.TraceError("Connect error: " + ex);
-                    ScriptManager.RegisterStartupScript(this, GetType(), "connectErr", "alert('Unable to send connection request. Please try again.');", true);
+                    ShowFounderAlert("Unable to send connection request. Please try again.", "danger");
                 }
             }
+        }
+
+        private void ShowFounderAlert(string message, string type)
+        {
+            litFounderAlert.Text = message;
+            pnlFounderAlert.CssClass = $"alert alert-{type} alert-dismissible fade show mb-4";
+            pnlFounderAlert.Visible = true;
         }
 
         protected string FormatSkillPills(object skills)
