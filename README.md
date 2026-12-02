@@ -87,10 +87,14 @@ FoundrLink includes an automated unit and regression test harness ([`run-tests.p
 - **SQL Server LocalDB** `(localdb)\MSSQLLocalDB` (bundled with Visual Studio).
 
 ### 2. Setup Database
-Open PowerShell in the project directory and run the initialization script:
+Open PowerShell in the project directory and run the schema script followed by migrations 01, 02, and 03 in order:
 ```powershell
 sqlcmd -S "(localdb)\MSSQLLocalDB" -i "Database\FoundrLink_Schema_And_Seed.sql"
+sqlcmd -S "(localdb)\MSSQLLocalDB" -i "Database\01_PasswordResetTokens.sql"
+sqlcmd -S "(localdb)\MSSQLLocalDB" -i "Database\02_CollaborationConcurrencyIndexes.sql"
+sqlcmd -S "(localdb)\MSSQLLocalDB" -i "Database\03_ModerationResolutionNotes.sql"
 ```
+All four scripts target the `FoundrLinkDB` database and guard existing objects so existing records are preserved.
 
 ### 3. Open and Run in Visual Studio
 1. Open `FoundrLink.sln`.

@@ -24,11 +24,33 @@ namespace FoundrLink.Helpers
         public static SqlConnection GetConnection()
         {
             var conn = new SqlConnection(ConnectionString);
-            if (conn.State != ConnectionState.Open)
+            try
             {
-                conn.Open();
+                if (conn.State != ConnectionState.Open)
+                {
+                    conn.Open();
+                }
+                return conn;
             }
-            return conn;
+            catch
+            {
+                conn.Dispose();
+                throw;
+            }
+        }
+
+        private static void AddParameters(SqlCommand cmd, SqlParameter[] parameters)
+        {
+            if (parameters == null || parameters.Length == 0) return;
+
+            foreach (var p in parameters)
+            {
+                if (p != null)
+                {
+                    if (p.Value == null) p.Value = DBNull.Value;
+                    cmd.Parameters.Add(p);
+                }
+            }
         }
 
         public static int ExecuteNonQuery(string query, params SqlParameter[] parameters)
@@ -36,17 +58,7 @@ namespace FoundrLink.Helpers
             using (var conn = GetConnection())
             using (var cmd = new SqlCommand(query, conn))
             {
-                if (parameters != null && parameters.Length > 0)
-                {
-                    foreach (var p in parameters)
-                    {
-                        if (p != null)
-                        {
-                            if (p.Value == null) p.Value = DBNull.Value;
-                            cmd.Parameters.Add(p);
-                        }
-                    }
-                }
+                AddParameters(cmd, parameters);
                 return cmd.ExecuteNonQuery();
             }
         }
@@ -56,37 +68,29 @@ namespace FoundrLink.Helpers
             using (var conn = GetConnection())
             using (var cmd = new SqlCommand(query, conn))
             {
-                if (parameters != null && parameters.Length > 0)
-                {
-                    foreach (var p in parameters)
-                    {
-                        if (p != null)
-                        {
-                            if (p.Value == null) p.Value = DBNull.Value;
-                            cmd.Parameters.Add(p);
-                        }
-                    }
-                }
+                AddParameters(cmd, parameters);
                 return cmd.ExecuteScalar();
             }
         }
 
         public static SqlDataReader ExecuteReader(string query, params SqlParameter[] parameters)
         {
-            var conn = GetConnection();
-            var cmd = new SqlCommand(query, conn);
-            if (parameters != null && parameters.Length > 0)
+            SqlConnection conn = null;
+            SqlCommand cmd = null;
+            try
             {
-                foreach (var p in parameters)
-                {
-                    if (p != null)
-                    {
-                        if (p.Value == null) p.Value = DBNull.Value;
-                        cmd.Parameters.Add(p);
-                    }
-                }
+                conn = GetConnection();
+                cmd = new SqlCommand(query, conn);
+                AddParameters(cmd, parameters);
+                // CommandBehavior.CloseConnection ensures conn closes when caller disposes the reader
+                return cmd.ExecuteReader(CommandBehavior.CloseConnection);
             }
-            return cmd.ExecuteReader(CommandBehavior.CloseConnection);
+            catch
+            {
+                cmd?.Dispose();
+                conn?.Dispose();
+                throw;
+            }
         }
 
         public static DataTable ExecuteDataTable(string query, params SqlParameter[] parameters)
@@ -94,17 +98,7 @@ namespace FoundrLink.Helpers
             using (var conn = GetConnection())
             using (var cmd = new SqlCommand(query, conn))
             {
-                if (parameters != null && parameters.Length > 0)
-                {
-                    foreach (var p in parameters)
-                    {
-                        if (p != null)
-                        {
-                            if (p.Value == null) p.Value = DBNull.Value;
-                            cmd.Parameters.Add(p);
-                        }
-                    }
-                }
+                AddParameters(cmd, parameters);
                 using (var adapter = new SqlDataAdapter(cmd))
                 {
                     var dt = new DataTable();
@@ -138,7 +132,10 @@ namespace FoundrLink.Helpers
                     }
                     catch
                     {
-                        tx.Rollback();
+                        if (tx.Connection != null)
+                        {
+                            try { tx.Rollback(); } catch { }
+                        }
                         throw;
                     }
                 }

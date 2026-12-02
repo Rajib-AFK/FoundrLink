@@ -394,24 +394,26 @@ namespace FoundrLink.DataAccess
             }
 
             user.UserId = Convert.ToInt32(reader["UserId"]);
-            user.FullName = reader["FullName"]?.ToString() ?? string.Empty;
-            user.Email = reader["Email"]?.ToString() ?? string.Empty;
-            user.PasswordHash = HasColumn(reader, "PasswordHash") ? (reader["PasswordHash"]?.ToString() ?? string.Empty) : string.Empty;
-            user.Title = reader["Title"]?.ToString() ?? string.Empty;
-            user.Location = reader["Location"]?.ToString() ?? string.Empty;
-            user.Bio = reader["Bio"]?.ToString() ?? string.Empty;
-            user.Company = reader["Company"]?.ToString() ?? string.Empty;
-            user.AvatarUrl = reader["AvatarUrl"]?.ToString() ?? string.Empty;
+            string rawName = reader["FullName"] != DBNull.Value ? reader["FullName"].ToString().Trim() : string.Empty;
+            user.FullName = string.IsNullOrEmpty(rawName) ? "Member" : rawName;
+            string rawEmail = reader["Email"] != DBNull.Value ? reader["Email"].ToString().Trim() : string.Empty;
+            if (!string.IsNullOrEmpty(rawEmail)) user.Email = rawEmail;
+            user.PasswordHash = HasColumn(reader, "PasswordHash") ? (reader["PasswordHash"] != DBNull.Value ? reader["PasswordHash"].ToString() : string.Empty) : string.Empty;
+            user.Title = reader["Title"] != DBNull.Value ? reader["Title"].ToString() : string.Empty;
+            user.Location = reader["Location"] != DBNull.Value ? reader["Location"].ToString() : string.Empty;
+            user.Bio = reader["Bio"] != DBNull.Value ? reader["Bio"].ToString() : string.Empty;
+            user.Company = reader["Company"] != DBNull.Value ? reader["Company"].ToString() : string.Empty;
+            user.AvatarUrl = reader["AvatarUrl"] != DBNull.Value ? reader["AvatarUrl"].ToString() : string.Empty;
             user.IsVerified = reader["IsVerified"] != DBNull.Value && Convert.ToBoolean(reader["IsVerified"]);
             
-            string statusStr = reader["Status"]?.ToString() ?? "Active";
+            string statusStr = reader["Status"] != DBNull.Value ? reader["Status"].ToString() : "Active";
             if (Enum.TryParse(statusStr, true, out UserStatus st))
                 user.Status = st;
             else
                 user.Status = UserStatus.Active;
 
-            user.CreatedAt = Convert.ToDateTime(reader["CreatedAt"]);
-            user.UpdatedAt = Convert.ToDateTime(reader["UpdatedAt"]);
+            user.CreatedAt = reader["CreatedAt"] != DBNull.Value ? Convert.ToDateTime(reader["CreatedAt"]) : DateTime.UtcNow;
+            user.UpdatedAt = reader["UpdatedAt"] != DBNull.Value ? Convert.ToDateTime(reader["UpdatedAt"]) : DateTime.UtcNow;
 
             return user;
         }

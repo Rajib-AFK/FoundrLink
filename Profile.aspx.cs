@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using System.Data;
 using System.Web.UI;
 using System.Web.UI.WebControls;
+using FoundrLink.Core.Interfaces;
+using FoundrLink.Core.Models;
+using FoundrLink.DataAccess;
 using FoundrLink.Helpers;
 using FoundrLink.Services;
 using FoundrLink.Services.Interfaces;
@@ -13,6 +16,17 @@ namespace FoundrLink
     {
         private static readonly string[] PermittedReportCategories = { "Impersonation", "Spam", "Suspicious Activity", "Inappropriate Content", "Other" };
         private readonly IValidationService _validationService = new ValidationService();
+        private readonly IUserRepository _userRepository;
+
+        public Profile()
+        {
+            _userRepository = new UserRepository();
+        }
+
+        public Profile(IUserRepository userRepository)
+        {
+            _userRepository = userRepository ?? new UserRepository();
+        }
         protected void Page_Load(object sender, EventArgs e)
         {
             if (!IsPostBack)
@@ -59,75 +73,81 @@ namespace FoundrLink
             return string.IsNullOrEmpty(s) ? fallback : s;
         }
 
+        private static string FormatRoleLabel(BaseUser user)
+        {
+            if (user == null) return "Member";
+            return user.Role == UserRole.CoFounder ? "Co-Founder" : user.Role.ToString();
+        }
+
         private void LoadProfile(int userId)
         {
             try
             {
-                string query = @"
-                    SELECT u.UserId, u.FullName, u.Role, u.Title, u.Location, u.Bio, u.AvatarUrl, u.IsVerified, u.Company,
-                           p.PlatformImpactConnections, p.PlatformImpactIntros, p.PlatformImpactTeams, p.PlatformImpactSaved,
-                           p.Interests, p.Skills, p.ICanOffer, p.LookingFor, p.BaseLocation
-                    FROM dbo.Users u
-                    LEFT JOIN dbo.FounderProfiles p ON u.UserId = p.UserId
-                    WHERE u.UserId = @UserId";
-
-                DataTable dt = DbHelper.ExecuteDataTable(query, DbHelper.CreateParam("@UserId", SqlDbType.Int, userId));
-                if (dt.Rows.Count == 0)
+                BaseUser profileUser = _userRepository.GetUserById(userId);
+                if (profileUser == null)
                 {
                     Response.Redirect("~/FindCoFounders.aspx");
                     return;
                 }
 
-                DataRow r = dt.Rows[0];
-                litFullName.Text = GetNonEmpty(r["FullName"], "Member");
-                string role = GetNonEmpty(r["Role"], string.Empty);
-                litHeadline.Text = GetNonEmpty(r["Title"], string.IsNullOrEmpty(role) ? "Role not specified" : role);
-                litLocation.Text = GetNonEmpty(r["Location"], "Location not specified");
-                string company = GetNonEmpty(r["Company"], string.Empty);
-                string interestsRaw = GetNonEmpty(r["Interests"], string.Empty);
-                litIndustry.Text = !string.IsNullOrEmpty(company)
-                    ? company
+                FounderProfile founderProfile = _userRepository.GetFounderProfile(userId);
+
+                litFullName.Text = string.IsNullOrWhiteSpace(profileUser.FullName) ? "Member" : profileUser.FullName;
+                string roleLabel = FormatRoleLabel(profileUser);
+                litHeadline.Text = string.IsNullOrWhiteSpace(profileUser.Title) ? roleLabel : profileUser.Title;
+                litLocation.Text = string.IsNullOrWhiteSpace(profileUser.Location) ? "Location not specified" : profileUser.Location;
+
+                // Polymorphic role badge styling dispatched at runtime by derived BaseUser type
+                pnlRoleBadge.CssClass = "fl-badge " + profileUser.GetRoleBadgeCssClass();
+                litRoleBadge.Text = roleLabel;
+                pnlVerified.Visible = profileUser.IsVerified;
+
+                string interestsRaw = founderProfile != null && !string.IsNullOrWhiteSpace(founderProfile.Interests)
+                    ? founderProfile.Interests.Trim()
+                    : string.Empty;
+                litIndustry.Text = !string.IsNullOrWhiteSpace(profileUser.Company)
+                    ? profileUser.Company.Trim()
                     : (!string.IsNullOrEmpty(interestsRaw) ? interestsRaw : "Industry not specified");
 
-                bool isVerified = Convert.ToBoolean(r["IsVerified"] != DBNull.Value ? r["IsVerified"] : false);
-                pnlVerified.Visible = isVerified;
-
-                string avatar = GetNonEmpty(r["AvatarUrl"], string.Empty);
-                if (!string.IsNullOrEmpty(avatar))
+                if (!string.IsNullOrWhiteSpace(profileUser.AvatarUrl))
                 {
-                    imgAvatar.ImageUrl = avatar;
+                    imgAvatar.ImageUrl = profileUser.AvatarUrl.Trim();
                 }
 
-                string bioText = GetNonEmpty(r["Bio"], "No bio provided yet.");
+                string bioText = string.IsNullOrWhiteSpace(profileUser.Bio) ? "No bio provided yet." : profileUser.Bio;
                 litBio.Text = Server.HtmlEncode(bioText).Replace("\n", "<br/>");
 
                 // Real database-derived platform impact metrics
                 object connCount = DbHelper.ExecuteScalar("SELECT COUNT(1) FROM dbo.Connections WHERE (RequesterUserId = @UserId OR ReceiverUserId = @UserId) AND Status IN ('Accepted', 'Connected')",
                     DbHelper.CreateParam("@UserId", SqlDbType.Int, userId));
                 int conns = connCount != null && connCount != DBNull.Value ? Convert.ToInt32(connCount) : 0;
-                if (conns == 0 && r["PlatformImpactConnections"] != DBNull.Value) conns = Convert.ToInt32(r["PlatformImpactConnections"]);
+                if (conns == 0 && founderProfile != null) conns = founderProfile.PlatformImpactConnections;
                 litImpactConnections.Text = conns.ToString();
 
                 object introCount = DbHelper.ExecuteScalar("SELECT COUNT(1) FROM dbo.ConnectionRequests WHERE (SenderId = @UserId OR ReceiverId = @UserId) AND Status = 'Accepted'",
                     DbHelper.CreateParam("@UserId", SqlDbType.Int, userId));
                 int intros = introCount != null && introCount != DBNull.Value ? Convert.ToInt32(introCount) : 0;
-                if (intros == 0 && r["PlatformImpactIntros"] != DBNull.Value) intros = Convert.ToInt32(r["PlatformImpactIntros"]);
+                if (intros == 0 && founderProfile != null) intros = founderProfile.PlatformImpactIntros;
                 litImpactIntros.Text = intros.ToString();
 
                 object teamCount = DbHelper.ExecuteScalar("SELECT COUNT(1) FROM dbo.TeamMembers WHERE UserId = @UserId",
                     DbHelper.CreateParam("@UserId", SqlDbType.Int, userId));
                 int teams = teamCount != null && teamCount != DBNull.Value ? Convert.ToInt32(teamCount) : 0;
-                if (teams == 0 && r["PlatformImpactTeams"] != DBNull.Value) teams = Convert.ToInt32(r["PlatformImpactTeams"]);
+                if (teams == 0 && founderProfile != null) teams = founderProfile.PlatformImpactTeams;
                 litImpactTeams.Text = teams.ToString();
 
-                int saved = (r["PlatformImpactSaved"] != DBNull.Value) ? Convert.ToInt32(r["PlatformImpactSaved"]) : 0;
+                int saved = founderProfile != null ? founderProfile.PlatformImpactSaved : 0;
                 litImpactSaved.Text = saved.ToString();
 
-                string baseLoc = GetNonEmpty(r["BaseLocation"], string.Empty);
-                litBaseLocation.Text = !string.IsNullOrEmpty(baseLoc) ? baseLoc : GetNonEmpty(r["Location"], "Location not specified");
+                string baseLoc = founderProfile != null && !string.IsNullOrWhiteSpace(founderProfile.BaseLocation)
+                    ? founderProfile.BaseLocation.Trim()
+                    : string.Empty;
+                litBaseLocation.Text = !string.IsNullOrEmpty(baseLoc)
+                    ? baseLoc
+                    : (string.IsNullOrWhiteSpace(profileUser.Location) ? "Location not specified" : profileUser.Location);
 
                 // Split I Can Offer
-                string canOfferStr = GetNonEmpty(r["ICanOffer"], string.Empty);
+                string canOfferStr = founderProfile != null ? (founderProfile.ICanOffer ?? string.Empty).Trim() : string.Empty;
                 var canOfferList = new List<string>();
                 if (!string.IsNullOrEmpty(canOfferStr))
                 {
@@ -144,7 +164,7 @@ namespace FoundrLink
                 rptCanOffer.DataBind();
 
                 // Split Looking For
-                string lookingForStr = GetNonEmpty(r["LookingFor"], string.Empty);
+                string lookingForStr = founderProfile != null ? (founderProfile.LookingFor ?? string.Empty).Trim() : string.Empty;
                 var lookingForList = new List<string>();
                 if (!string.IsNullOrEmpty(lookingForStr))
                 {
@@ -162,7 +182,8 @@ namespace FoundrLink
 
                 // Split Interests & Skills
                 var interestsList = new List<string>();
-                string combinedTags = string.Join(",", new[] { interestsRaw, GetNonEmpty(r["Skills"], string.Empty) });
+                string skillsRaw = founderProfile != null ? (founderProfile.Skills ?? string.Empty).Trim() : string.Empty;
+                string combinedTags = string.Join(",", new[] { interestsRaw, skillsRaw });
                 foreach (var item in combinedTags.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries))
                 {
                     string trimmed = item.Trim();

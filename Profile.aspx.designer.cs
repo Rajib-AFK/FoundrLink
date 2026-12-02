@@ -7,6 +7,8 @@ namespace FoundrLink
         protected global::System.Web.UI.WebControls.Literal litHeadline;
         protected global::System.Web.UI.WebControls.Literal litLocation;
         protected global::System.Web.UI.WebControls.Literal litIndustry;
+        protected global::System.Web.UI.WebControls.Panel pnlRoleBadge;
+        protected global::System.Web.UI.WebControls.Literal litRoleBadge;
         protected global::System.Web.UI.WebControls.Panel pnlVerified;
         protected global::System.Web.UI.WebControls.Literal litBio;
         protected global::System.Web.UI.WebControls.Image imgStartupLogo;

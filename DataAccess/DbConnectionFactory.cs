@@ -33,8 +33,16 @@ namespace FoundrLink.DataAccess
         public static SqlConnection OpenConnection()
         {
             var conn = CreateConnection();
-            conn.Open();
-            return conn;
+            try
+            {
+                conn.Open();
+                return conn;
+            }
+            catch
+            {
+                conn.Dispose();
+                throw;
+            }
         }
     }
 }

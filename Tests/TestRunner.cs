@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Data;
+using FoundrLink.Core.Interfaces;
+using FoundrLink.Core.Models;
+using FoundrLink.DataAccess;
 using FoundrLink.Helpers;
 using FoundrLink.Services;
 using FoundrLink.Services.Interfaces;
@@ -27,7 +30,8 @@ namespace FoundrLink.Tests
                 RunValidationTests,
                 RunModerationTests,
                 RunFallbackStoreTests,
-                RunPasswordRecoveryTests
+                RunPasswordRecoveryTests,
+                RunDatabaseAndOopTests
             };
 
             foreach (var testSuite in tests)
@@ -283,6 +287,47 @@ namespace FoundrLink.Tests
                 string hash = SecurityHelper.HashToken(raw1);
                 if (string.IsNullOrEmpty(hash) || hash.Length != 64 || string.Equals(hash, raw1, StringComparison.OrdinalIgnoreCase))
                     throw new Exception("Expected 64-character SHA-256 token hash distinct from raw token.");
+            }, results);
+        }
+
+        private static void RunDatabaseAndOopTests(List<TestResult> results)
+        {
+            ExecuteTest("DAL: DbHelper.CreateParam converts null to DBNull.Value safely", () =>
+            {
+                var pNull = DbHelper.CreateParam("@Title", SqlDbType.NVarChar, null);
+                if (pNull.Value != DBNull.Value)
+                    throw new Exception("Expected null parameter value to become DBNull.Value.");
+
+                var pVal = DbHelper.CreateParam("@UserId", SqlDbType.Int, 42);
+                if (Convert.ToInt32(pVal.Value) != 42)
+                    throw new Exception("Expected integer parameter value to be preserved.");
+            }, results);
+
+            ExecuteTest("OOP: Derived BaseUser roles dispatch polymorphic CSS badges and permissions", () =>
+            {
+                BaseUser[] users =
+                {
+                    new Founder(),
+                    new Investor(),
+                    new CoFounderUser(),
+                    new AdminUser()
+                };
+
+                if (users[0].GetRoleBadgeCssClass() != "badge-founder" || !users[0].CanCreateStartup())
+                    throw new Exception("Founder polymorphism mismatch.");
+                if (users[1].GetRoleBadgeCssClass() != "badge-investor" || users[1].CanCreateStartup() || !users[1].CanRequestDeck())
+                    throw new Exception("Investor polymorphism mismatch.");
+                if (users[2].GetRoleBadgeCssClass() != "badge-cofounder" || !users[2].CanCreateStartup())
+                    throw new Exception("CoFounderUser polymorphism mismatch.");
+                if (users[3].GetRoleBadgeCssClass() != "badge-admin" || !users[3].CanModerateContent())
+                    throw new Exception("AdminUser polymorphism mismatch.");
+            }, results);
+
+            ExecuteTest("OOP: UserRepository implements IUserRepository contract", () =>
+            {
+                IUserRepository repo = new UserRepository();
+                if (repo == null)
+                    throw new Exception("UserRepository could not be assigned to IUserRepository.");
             }, results);
         }
     }

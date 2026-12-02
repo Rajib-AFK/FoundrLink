@@ -1,11 +1,16 @@
 using System;
 using System.Web.UI;
+using FoundrLink.Core.Interfaces;
+using FoundrLink.Core.Models;
+using FoundrLink.DataAccess;
 using FoundrLink.Helpers;
 
 namespace FoundrLink
 {
     public partial class UserMaster : MasterPage
     {
+        private readonly IUserRepository _userRepository = new UserRepository();
+
         public string ViewStateUserKey
         {
             get => Page?.ViewStateUserKey;
@@ -49,6 +54,25 @@ namespace FoundrLink
             string name = SecurityHelper.GetCurrentUserName();
             string role = SecurityHelper.GetCurrentUserRole();
             string avatar = SecurityHelper.GetCurrentUserAvatar();
+
+            int? userId = SecurityHelper.GetCurrentUserId();
+            if (userId.HasValue)
+            {
+                try
+                {
+                    BaseUser currentUser = _userRepository.GetUserById(userId.Value);
+                    if (currentUser != null)
+                    {
+                        if (!string.IsNullOrWhiteSpace(currentUser.FullName)) name = currentUser.FullName;
+                        role = currentUser.Role == UserRole.CoFounder ? "Co-Founder" : currentUser.Role.ToString();
+                        if (!string.IsNullOrWhiteSpace(currentUser.AvatarUrl)) avatar = currentUser.AvatarUrl;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine("UserMaster repository lookup fallback: " + ex.Message);
+                }
+            }
 
             litSidebarUserName.Text = name;
             litSidebarUserRole.Text = role;

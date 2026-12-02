@@ -65,6 +65,10 @@
             box-shadow: 0 4px 10px rgba(0,0,0,0.06);
             overflow: hidden;
         }
+        .badge-founder { background-color: #E0F2FE; color: #0369A1; }
+        .badge-investor { background-color: #FEF3C7; color: #B45309; }
+        .badge-cofounder { background-color: #ECFDF5; color: #047857; }
+        .badge-admin { background-color: #EEF2FF; color: #4338CA; }
     </style>
 </asp:Content>
 
@@ -83,6 +87,9 @@
                 <div class="d-flex flex-wrap align-items-center gap-3 text-muted small">
                     <span><i class="bi bi-geo-alt me-1"></i><asp:Literal ID="litLocation" runat="server" Mode="Encode" Text="Location not specified" /></span>
                     <span><i class="bi bi-briefcase me-1"></i><asp:Literal ID="litIndustry" runat="server" Mode="Encode" Text="Industry not specified" /></span>
+                    <asp:Panel ID="pnlRoleBadge" runat="server" CssClass="fl-badge badge-founder">
+                        <asp:Literal ID="litRoleBadge" runat="server" Mode="Encode" Text="Founder" />
+                    </asp:Panel>
                     <asp:Panel ID="pnlVerified" runat="server" Visible="false" CssClass="fl-badge fl-badge-active">
                         <i class="bi bi-patch-check-fill me-1"></i> Verified Founder
                     </asp:Panel>
