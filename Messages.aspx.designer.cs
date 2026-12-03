@@ -9,12 +9,14 @@ namespace FoundrLink
     public partial class Messages
     {
         protected global::System.Web.UI.WebControls.TextBox txtSearchThreads;
+        protected global::System.Web.UI.UpdatePanel upThreads;
         protected global::System.Web.UI.WebControls.Repeater rptThreads;
         protected global::System.Web.UI.WebControls.Panel pnlNoThreads;
         protected global::System.Web.UI.WebControls.Image imgActivePartner;
         protected global::System.Web.UI.WebControls.Literal litActivePartnerName;
         protected global::System.Web.UI.WebControls.Literal litActivePartnerRole;
         protected global::System.Web.UI.HtmlControls.HtmlAnchor lnkViewProfile;
+        protected global::System.Web.UI.UpdatePanel upMessages;
         protected global::System.Web.UI.WebControls.Panel pnlNoMessages;
         protected global::System.Web.UI.WebControls.Literal litEmptyChatMsg;
         protected global::System.Web.UI.WebControls.Repeater rptMessages;
@@ -23,5 +25,7 @@ namespace FoundrLink
         protected global::System.Web.UI.WebControls.LinkButton btnSend;
         protected global::System.Web.UI.WebControls.RequiredFieldValidator rfvMessageInput;
         protected global::System.Web.UI.WebControls.CustomValidator cvMessageInput;
+        protected global::System.Web.UI.UpdatePanel upChatPoll;
+        protected global::System.Web.UI.Timer tmrChatPoll;
     }
 }

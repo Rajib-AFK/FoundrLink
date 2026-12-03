@@ -13,7 +13,16 @@ namespace FoundrLink
     {
         private readonly IValidationService _validationService = new ValidationService();
         public int CurrentUserId { get; set; }
-        public int ActivePartnerId { get; set; } = 0;
+        public int ActivePartnerId
+        {
+            get => ViewState["ActivePartnerId"] is int id ? id : 0;
+            set => ViewState["ActivePartnerId"] = value;
+        }
+        private long LastSeenMessageId
+        {
+            get => ViewState["LastSeenMessageId"] is long id ? id : 0L;
+            set => ViewState["LastSeenMessageId"] = value;
+        }
         private bool _activePartnerValid = false;
 
         protected void Page_Load(object sender, EventArgs e)
@@ -43,6 +52,7 @@ namespace FoundrLink
                 LoadThreads();
                 LoadActivePartner();
                 LoadMessages();
+                LastSeenMessageId = GetLatestUserMessageId(CurrentUserId);
             }
             else
             {
@@ -265,6 +275,61 @@ namespace FoundrLink
         protected void txtSearchThreads_TextChanged(object sender, EventArgs e)
         {
             LoadThreads();
+            upThreads.Update();
+        }
+
+        private long GetLatestUserMessageId(int userId)
+        {
+            if (userId <= 0) return 0L;
+
+            try
+            {
+                const string sql = "SELECT ISNULL(MAX(MessageId), 0) FROM dbo.Messages WHERE ReceiverId = @UserId OR SenderId = @UserId;";
+                object result = DbHelper.ExecuteScalar(sql, new SqlParameter("@UserId", userId));
+                if (result != null && result != DBNull.Value && long.TryParse(result.ToString(), out long maxId))
+                {
+                    return maxId;
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("GetLatestUserMessageId error: " + ex);
+            }
+
+            return 0L;
+        }
+
+        protected void tmrChatPoll_Tick(object sender, EventArgs e)
+        {
+            if (CurrentUserId <= 0) return;
+
+            long latestMessageId = GetLatestUserMessageId(CurrentUserId);
+            if (latestMessageId <= LastSeenMessageId)
+            {
+                return;
+            }
+
+            LastSeenMessageId = latestMessageId;
+
+            if (ActivePartnerId <= 0)
+            {
+                Response.Redirect("~/Messages.aspx", false);
+                Context.ApplicationInstance.CompleteRequest();
+                return;
+            }
+
+            LoadThreads();
+            upThreads.Update();
+
+            LoadMessages();
+            upMessages.Update();
+
+            ScriptManager.RegisterStartupScript(
+                upMessages,
+                upMessages.GetType(),
+                "ScrollChatToBottom",
+                "var el=document.getElementById('msgScrollArea');if(el){el.scrollTop=el.scrollHeight;}",
+                true);
         }
 
         protected void cvMessageInput_ServerValidate(object source, ServerValidateEventArgs args)
@@ -321,10 +386,10 @@ namespace FoundrLink
 
                 DbHelper.ExecuteNonQuery(sql, p);
 
-                txtMessageInput.Text = string.Empty;
-
-                LoadThreads();
-                LoadMessages();
+                // Post/Redirect/Get (PRG) prevents browser refresh from resubmitting the POST request
+                Response.Redirect("~/Messages.aspx?partnerId=" + ActivePartnerId, false);
+                Context.ApplicationInstance.CompleteRequest();
+                return;
             }
             catch (Exception ex)
             {

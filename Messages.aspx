@@ -52,6 +52,12 @@
             flex-direction: column;
             gap: 16px;
         }
+        .fl-chat-messages-container > div {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            min-height: 100%;
+        }
         .fl-msg-received {
             align-self: flex-start;
             max-width: 60%;
@@ -129,30 +135,34 @@
             </div>
 
             <div class="flex-grow-1 overflow-auto">
-                <asp:Repeater ID="rptThreads" runat="server">
-                    <ItemTemplate>
-                        <a href='<%# "Messages.aspx?partnerId=" + Eval("PartnerUserId") %>' class='<%# "fl-conversation-item " + (Convert.ToInt32(Eval("PartnerUserId")) == ActivePartnerId ? "active" : "") %>'>
-                            <div class="position-relative">
-                                <img src='<%# FoundrLink.Helpers.SecurityHelper.ResolveAvatarUrl(Eval("AvatarUrl")) %>' class="rounded-circle" width="44" height="44" style="object-fit:cover; flex-shrink: 0;" onerror="this.onerror=null;this.src='/Images/default-avatar.svg';" />
-                            </div>
-                            <div class="flex-grow-1 overflow-hidden">
-                                <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <div class="fw-bold text-dark text-truncate small" style="font-size: 0.88rem;"><%#: Eval("FullName") %></div>
-                                    <div class="d-flex align-items-center gap-1">
-                                        <span class="text-muted" style="font-size: 0.72rem;"><%#: Eval("TimeText") %></span>
-                                        <%# Convert.ToInt32(Eval("UnreadCount")) > 0 ? "<span class='rounded-circle d-inline-block' style='width:7px; height:7px; background:#10B981;'></span>" : "" %>
+                <asp:UpdatePanel ID="upThreads" runat="server" UpdateMode="Conditional">
+                    <ContentTemplate>
+                        <asp:Repeater ID="rptThreads" runat="server">
+                            <ItemTemplate>
+                                <a href='<%# "Messages.aspx?partnerId=" + Eval("PartnerUserId") %>' class='<%# "fl-conversation-item " + (Convert.ToInt32(Eval("PartnerUserId")) == ActivePartnerId ? "active" : "") %>'>
+                                    <div class="position-relative">
+                                        <img src='<%# FoundrLink.Helpers.SecurityHelper.ResolveAvatarUrl(Eval("AvatarUrl")) %>' class="rounded-circle" width="44" height="44" style="object-fit:cover; flex-shrink: 0;" onerror="this.onerror=null;this.src='/Images/default-avatar.svg';" />
                                     </div>
-                                </div>
-                                <div class="text-muted text-truncate" style="font-size: 0.8rem; line-height: 1.3;">
-                                    <%#: string.IsNullOrWhiteSpace(Convert.ToString(Eval("LastMessage"))) ? "No messages yet" : Convert.ToString(Eval("LastMessage")) %>
-                                </div>
-                            </div>
-                        </a>
-                    </ItemTemplate>
-                </asp:Repeater>
-                <asp:Panel ID="pnlNoThreads" runat="server" Visible="false" CssClass="p-4 text-center text-muted small">
-                    No conversations yet. Connect with founders in <a href="FindCoFounders.aspx" class="fw-semibold text-decoration-none">Find Co-Founders</a>.
-                </asp:Panel>
+                                    <div class="flex-grow-1 overflow-hidden">
+                                        <div class="d-flex justify-content-between align-items-center mb-1">
+                                            <div class="fw-bold text-dark text-truncate small" style="font-size: 0.88rem;"><%#: Eval("FullName") %></div>
+                                            <div class="d-flex align-items-center gap-1">
+                                                <span class="text-muted" style="font-size: 0.72rem;"><%#: Eval("TimeText") %></span>
+                                                <%# Convert.ToInt32(Eval("UnreadCount")) > 0 ? "<span class='rounded-circle d-inline-block' style='width:7px; height:7px; background:#10B981;'></span>" : "" %>
+                                            </div>
+                                        </div>
+                                        <div class="text-muted text-truncate" style="font-size: 0.8rem; line-height: 1.3;">
+                                            <%#: string.IsNullOrWhiteSpace(Convert.ToString(Eval("LastMessage"))) ? "No messages yet" : Convert.ToString(Eval("LastMessage")) %>
+                                        </div>
+                                    </div>
+                                </a>
+                            </ItemTemplate>
+                        </asp:Repeater>
+                        <asp:Panel ID="pnlNoThreads" runat="server" Visible="false" CssClass="p-4 text-center text-muted small">
+                            No conversations yet. Connect with founders in <a href="FindCoFounders.aspx" class="fw-semibold text-decoration-none">Find Co-Founders</a>.
+                        </asp:Panel>
+                    </ContentTemplate>
+                </asp:UpdatePanel>
             </div>
         </div>
 
@@ -181,22 +191,26 @@
 
             <!-- Messages Stream Area -->
             <div class="fl-chat-messages-container" id="msgScrollArea">
-                <asp:Panel ID="pnlNoMessages" runat="server" Visible="false" CssClass="text-center my-auto py-5 text-muted small">
-                    <i class="bi bi-chat-square-text fs-2 d-block mb-2 text-secondary"></i>
-                    <asp:Literal ID="litEmptyChatMsg" runat="server" Mode="Encode" Text="No messages yet. Say hello to start the conversation." />
-                </asp:Panel>
+                <asp:UpdatePanel ID="upMessages" runat="server" UpdateMode="Conditional">
+                    <ContentTemplate>
+                        <asp:Panel ID="pnlNoMessages" runat="server" Visible="false" CssClass="text-center my-auto py-5 text-muted small">
+                            <i class="bi bi-chat-square-text fs-2 d-block mb-2 text-secondary"></i>
+                            <asp:Literal ID="litEmptyChatMsg" runat="server" Mode="Encode" Text="No messages yet. Say hello to start the conversation." />
+                        </asp:Panel>
 
-                <asp:Repeater ID="rptMessages" runat="server">
-                    <ItemTemplate>
-                        <div class='<%# Convert.ToInt32(Eval("SenderId")) == CurrentUserId ? "fl-msg-sent" : "fl-msg-received" %>'>
-                            <div><%# Server.HtmlEncode(Eval("Content")?.ToString() ?? "").Replace("\n", "<br/>") %></div>
-                            <div class='<%# "text-end mt-1 " + (Convert.ToInt32(Eval("SenderId")) == CurrentUserId ? "text-light text-opacity-75" : "text-muted") %>' style="font-size: 0.68rem;">
-                                <%#: Eval("TimeText") %>
-                                <%# Convert.ToInt32(Eval("SenderId")) == CurrentUserId ? "<i class='bi bi-check2-all ms-1' style='color:#10B981;'></i>" : "" %>
-                            </div>
-                        </div>
-                    </ItemTemplate>
-                </asp:Repeater>
+                        <asp:Repeater ID="rptMessages" runat="server">
+                            <ItemTemplate>
+                                <div class='<%# Convert.ToInt32(Eval("SenderId")) == CurrentUserId ? "fl-msg-sent" : "fl-msg-received" %>'>
+                                    <div><%# Server.HtmlEncode(Eval("Content")?.ToString() ?? "").Replace("\n", "<br/>") %></div>
+                                    <div class='<%# "text-end mt-1 " + (Convert.ToInt32(Eval("SenderId")) == CurrentUserId ? "text-light text-opacity-75" : "text-muted") %>' style="font-size: 0.68rem;">
+                                        <%#: Eval("TimeText") %>
+                                        <%# Convert.ToInt32(Eval("SenderId")) == CurrentUserId ? "<i class='bi bi-check2-all ms-1' style='color:#10B981;'></i>" : "" %>
+                                    </div>
+                                </div>
+                            </ItemTemplate>
+                        </asp:Repeater>
+                    </ContentTemplate>
+                </asp:UpdatePanel>
             </div>
 
             <!-- Input Bar -->
@@ -215,6 +229,12 @@
             </asp:Panel>
         </div>
     </div>
+
+    <asp:UpdatePanel ID="upChatPoll" runat="server" UpdateMode="Conditional">
+        <ContentTemplate>
+            <asp:Timer ID="tmrChatPoll" runat="server" Interval="3000" OnTick="tmrChatPoll_Tick" />
+        </ContentTemplate>
+    </asp:UpdatePanel>
 </asp:Content>
 
 <asp:Content ID="Content3" ContentPlaceHolderID="ScriptsContent" runat="server">
