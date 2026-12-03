@@ -87,18 +87,25 @@
         }
         .fl-chat-input-box {
             display: flex;
-            align-items: center;
+            align-items: flex-end;
             gap: 12px;
             background: #F8FAFC;
             border: 1px solid #E2E8F0;
             border-radius: 10px;
             padding: 6px 12px;
         }
-        .fl-chat-input-box input {
+        .fl-chat-input-box input,
+        .fl-chat-input-box textarea {
             background: transparent;
             border: none;
             outline: none;
             font-size: 0.9rem;
+            line-height: 1.5;
+            min-height: 24px;
+            max-height: 120px;
+            padding: 6px 0;
+            resize: none;
+            overflow-y: auto;
             flex: 1;
         }
         .fl-send-btn {
@@ -216,15 +223,15 @@
             <!-- Input Bar -->
             <asp:Panel ID="pnlComposer" runat="server" CssClass="fl-chat-input-container">
                 <div class="fl-chat-input-box mb-2">
-                    <asp:TextBox ID="txtMessageInput" runat="server" placeholder="Type a message..." MaxLength="2000" AutoCompleteType="None" />
-                    <asp:LinkButton ID="btnSend" runat="server" CssClass="fl-send-btn" ValidationGroup="vgSendMessage" OnClick="btnSend_Click">
+                    <asp:TextBox ID="txtMessageInput" runat="server" TextMode="MultiLine" Rows="1" placeholder="Type a message..." MaxLength="2000" AutoCompleteType="None" />
+                    <asp:LinkButton ID="btnSend" runat="server" CssClass="fl-send-btn flex-shrink-0" ValidationGroup="vgSendMessage" OnClick="btnSend_Click">
                         <i class="bi bi-send-fill" style="font-size: 0.85rem;"></i>
                     </asp:LinkButton>
                 </div>
                 <asp:RequiredFieldValidator ID="rfvMessageInput" runat="server" ControlToValidate="txtMessageInput" ErrorMessage="Please enter a message before sending." CssClass="text-danger small mb-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgSendMessage" />
                 <asp:CustomValidator ID="cvMessageInput" runat="server" ControlToValidate="txtMessageInput" OnServerValidate="cvMessageInput_ServerValidate" ErrorMessage="Message must be between 1 and 2000 characters." CssClass="text-danger small mb-1 d-block" Display="Dynamic" EnableClientScript="false" ValidationGroup="vgSendMessage" />
                 <div class="text-center text-muted" style="font-size: 0.7rem;">
-                    Press Enter to send
+                    Press Enter to send &middot; Shift + Enter for new line
                 </div>
             </asp:Panel>
         </div>
@@ -243,6 +250,28 @@
             var scrollArea = document.getElementById('msgScrollArea');
             if (scrollArea) {
                 scrollArea.scrollTop = scrollArea.scrollHeight;
+            }
+
+            var inputEl = document.getElementById('<%= txtMessageInput.ClientID %>');
+            var sendBtn = document.getElementById('<%= btnSend.ClientID %>');
+
+            if (inputEl) {
+                var autoResize = function () {
+                    inputEl.style.height = 'auto';
+                    inputEl.style.height = Math.min(inputEl.scrollHeight, 120) + 'px';
+                };
+
+                inputEl.addEventListener('input', autoResize);
+                autoResize();
+
+                inputEl.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+                        e.preventDefault();
+                        if (sendBtn) {
+                            sendBtn.click();
+                        }
+                    }
+                });
             }
         });
     </script>
