@@ -1,44 +1,74 @@
 # Configuration & Connection Strings
 
-This page provides an architectural breakdown of the configuration settings in FoundrLink, including `Web.config`, database connection strings, session timeouts, and best practices for secret management.
+This page provides an architectural breakdown of FoundrLink's configuration settings in `Web.config`, `Web.Release.config` transformations, database connection resolution in `DbHelper.cs` and `DbConnectionFactory.cs`, SMTP settings, and secret hygiene.
 
 ---
 
 ## 1. Structure of `Web.config`
 
-The `Web.config` file in the root directory manages ASP.NET runtime options, security policies, handler mappings, and database connectivity.
+The root `Web.config` manages database connections, `appSettings` (ASP.NET validation mode and SMTP configuration), runtime session/cookie policies, upload limits, and HTTP security headers:
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
 <configuration>
   <connectionStrings>
-    <add name="FoundrLinkDb" 
-         connectionString="Data Source=(localdb)\MSSQLLocalDB;Initial Catalog=FoundrLinkDb;Integrated Security=True;MultipleActiveResultSets=True;" 
+    <add name="FoundrLinkDb"
+         connectionString="Data Source=(localdb)\MSSQLLocalDB;Initial Catalog=FoundrLinkDB;Integrated Security=True;MultipleActiveResultSets=True;Connect Timeout=3;"
          providerName="System.Data.SqlClient" />
   </connectionStrings>
-  
+
+  <appSettings>
+    <add key="ValidationSettings:UnobtrusiveValidationMode" value="None" />
+    <!-- Trusted origin for password reset links (avoids Host-header spoofing) -->
+    <add key="AppBaseUrl" value="https://localhost:44311" />
+    <!-- SMTP settings for Services/EmailService.cs (populate locally; never commit real secrets) -->
+    <add key="SmtpHost" value="" />
+    <add key="SmtpPort" value="587" />
+    <add key="SmtpUsername" value="" />
+    <add key="SmtpPassword" value="" />
+    <add key="SmtpFromEmail" value="" />
+    <add key="SmtpFromName" value="FoundrLink" />
+    <add key="SmtpEnableSsl" value="true" />
+  </appSettings>
+
   <system.web>
     <compilation debug="true" targetFramework="4.7.2" />
-    <httpRuntime targetFramework="4.7.2" maxRequestLength="10240" />
-    
-    <sessionState mode="InProc" 
-                  cookieless="false" 
-                  timeout="60" />
-                  
+    <httpRuntime targetFramework="4.7.2" maxRequestLength="20480" enableVersionHeader="false" />
+    <httpCookies httpOnlyCookies="true" requireSSL="false" sameSite="Lax" />
+    <sessionState mode="InProc" timeout="30" cookieless="false" />
     <customErrors mode="RemoteOnly" defaultRedirect="~/Default.aspx" />
+    <globalization fileEncoding="utf-8" requestEncoding="utf-8" responseEncoding="utf-8" culture="en-US" uiCulture="en-US" />
   </system.web>
-  
+
   <system.webServer>
-    <defaultDocument>
+    <validation validateIntegratedModeConfiguration="false" />
+    <defaultDocument enabled="true">
       <files>
         <clear />
         <add value="Default.aspx" />
       </files>
     </defaultDocument>
+    <modules runAllManagedModulesForAllRequests="true" />
+    <httpProtocol>
+      <customHeaders>
+        <remove name="X-Powered-By" />
+        <add name="X-Frame-Options" value="SAMEORIGIN" />
+        <add name="X-Content-Type-Options" value="nosniff" />
+        <add name="Referrer-Policy" value="strict-origin-when-cross-origin" />
+        <add name="Strict-Transport-Security" value="max-age=31536000; includeSubDomains" />
+        <add name="Permissions-Policy" value="unload=(self)" />
+      </customHeaders>
+    </httpProtocol>
+    <staticContent>
+      <remove fileExtension=".woff" />
+      <mimeMap fileExtension=".woff" mimeType="font/woff" />
+      <remove fileExtension=".woff2" />
+      <mimeMap fileExtension=".woff2" mimeType="font/woff2" />
+    </staticContent>
     <security>
       <requestFiltering>
-        <!-- 10 MB maximum upload size for avatars and pitch assets -->
-        <requestLimits maxAllowedContentLength="10485760" />
+        <!-- 20 MB maximum upload size -->
+        <requestLimits maxAllowedContentLength="20971520" />
       </requestFiltering>
     </security>
   </system.webServer>
@@ -47,97 +77,50 @@ The `Web.config` file in the root directory manages ASP.NET runtime options, sec
 
 ---
 
-## 2. How `DbHelper.cs` Resolves Connection Strings
+## 2. Production Transformations (`Web.Release.config`)
 
-Rather than scattering raw ADO.NET connection strings throughout Web Forms code-behind files, FoundrLink centralizes connection string retrieval in [`Helpers/DbHelper.cs`](file:///D:/dotnet/Foundrlink_new/FoundrLink/Helpers/DbHelper.cs):
-
-```csharp
-public static string ConnectionString
-{
-    get
-    {
-        var connSetting = ConfigurationManager.ConnectionStrings["FoundrLinkDb"];
-        if (connSetting == null || string.IsNullOrWhiteSpace(connSetting.ConnectionString))
-        {
-            // Defensive programmatic fallback to local developer database
-            return @"Data Source=(localdb)\MSSQLLocalDB;Initial Catalog=FoundrLinkDb;Integrated Security=True;MultipleActiveResultSets=True;";
-        }
-        return connSetting.ConnectionString;
-    }
-}
-```
-
-### Benefits of this Design:
-1. **Defensive Fallback:** If `Web.config` is missing the `FoundrLinkDb` key during initial setup or testing, the system automatically falls back to the standard SQL Server LocalDB instance without crashing.
-2. **Centralized Modification:** Changing the database provider or connection properties in `Web.config` instantly propagates to all 18+ Web Forms pages without recompilation.
-3. **Connection Pooling Enabled:** By leveraging standard ADO.NET connection strings, ASP.NET and SQL Server automatically manage a pool of reusable connections, eliminating TCP socket exhaustion under high concurrent load.
+When publishing in **Release** mode, `Web.Release.config` automatically applies XDT transforms to harden cookies and disable debug compilation:
+- **Removes `debug="true"`:** `<compilation xdt:Transform="RemoveAttributes(debug)" />`
+- **Enforces HTTPS cookies:** `<httpCookies httpOnlyCookies="true" requireSSL="true" sameSite="Lax" xdt:Transform="SetAttributes(httpOnlyCookies,requireSSL,sameSite)" />`
 
 ---
 
-## 3. Comparison of Common Connection Strings
+## 3. Connection String Resolution (`DbHelper.cs` & `DbConnectionFactory.cs`)
 
-Depending on where you are running FoundrLink, configure `FoundrLinkDb` as follows:
+FoundrLink centralizes connection string lookup in `Helpers/DbHelper.cs` and `DataAccess/DbConnectionFactory.cs`:
+1. Reads `ConfigurationManager.ConnectionStrings["FoundrLinkDb"]`.
+2. Falls back defensively to `Data Source=(localdb)\MSSQLLocalDB;Initial Catalog=FoundrLinkDB;Integrated Security=True;MultipleActiveResultSets=True;Connect Timeout=3;` if missing.
+3. Ensures consistent ADO.NET connection pooling and scoped `using` / `try-catch` disposal across all pages and repositories.
 
-### 1. SQL Server LocalDB (Default Visual Studio Dev Machine)
-```xml
-<connectionStrings>
-  <add name="FoundrLinkDb" 
-       connectionString="Data Source=(localdb)\MSSQLLocalDB;Initial Catalog=FoundrLinkDb;Integrated Security=True;MultipleActiveResultSets=True;" 
-       providerName="System.Data.SqlClient" />
-</connectionStrings>
-```
+### Environment Connection String Examples
 
-### 2. Dedicated SQL Server Express / Developer Edition
-```xml
-<connectionStrings>
-  <add name="FoundrLinkDb" 
-       connectionString="Data Source=.\SQLEXPRESS;Initial Catalog=FoundrLinkDb;Integrated Security=True;MultipleActiveResultSets=True;" 
-       providerName="System.Data.SqlClient" />
-</connectionStrings>
-```
-
-### 3. Remote Azure SQL Database (Shared Multi-Developer & Production VM)
-```xml
-<connectionStrings>
-  <add name="FoundrLinkDb" 
-       connectionString="Server=tcp:foundrlink-sqlserver.database.windows.net,1433;Initial Catalog=FoundrLinkDb;Persist Security Info=False;User ID=foundr_admin;Password=YourStrongPasswordHere!123;MultipleActiveResultSets=True;Encrypt=True;TrustServerCertificate=False;Connection Timeout=30;" 
-       providerName="System.Data.SqlClient" />
-</connectionStrings>
-```
+- **SQL Server LocalDB (Default Dev):**
+  `Data Source=(localdb)\MSSQLLocalDB;Initial Catalog=FoundrLinkDB;Integrated Security=True;MultipleActiveResultSets=True;Connect Timeout=3;`
+- **SQL Server Express:**
+  `Data Source=.\SQLEXPRESS;Initial Catalog=FoundrLinkDB;Integrated Security=True;MultipleActiveResultSets=True;`
+- **Azure SQL Database (Production / Shared):**
+  `Server=tcp:<server>.database.windows.net,1433;Initial Catalog=FoundrLinkDB;Persist Security Info=False;User ID=<admin>;Password=<strong-password>;MultipleActiveResultSets=True;Encrypt=True;TrustServerCertificate=False;Connection Timeout=30;`
 
 ---
 
-## 4. Session State & File Upload Configuration
+## 4. Session, Upload, Font MIME, and Security Settings
 
-### In-Proc Session Configuration
-```xml
-<sessionState mode="InProc" cookieless="false" timeout="60" />
-```
-- **`mode="InProc"`:** High performance in-memory session storage. Ideal for single-server setups and local development.
-- **`timeout="60"`:** Sessions remain active for 60 minutes of inactivity before requiring re-authentication.
-
-### File Upload Limits (`maxAllowedContentLength`)
-FoundrLink allows founders to upload startup logos and pitch assets:
-- **`maxRequestLength="10240"`:** Set in `<httpRuntime>` (measured in Kilobytes = 10 MB).
-- **`maxAllowedContentLength="10485760"`:** Set in `<requestFiltering>` (measured in Bytes = 10 MB). Both limits must align to avoid HTTP 404.13 or 400 bad request errors during large file uploads.
+- **Session State (`timeout="30"`):** In-Proc session expires after 30 minutes of inactivity (`cookieless="false"`).
+- **20 MB Upload Ceiling:** Both `<httpRuntime maxRequestLength="20480" />` (KB) and `<requestLimits maxAllowedContentLength="20971520" />` (bytes) are aligned at 20 MB, while `SecurityHelper.ValidateUploadedImage` enforces per-feature limits and magic-byte image validation.
+- **Static Web Font MIME Types:** Explicitly registers `.woff` (`font/woff`) and `.woff2` (`font/woff2`) so local Bootstrap Icons render cleanly on IIS and Azure App Service without 404 MIME errors.
+- **Security Headers:** Suppresses `X-Powered-By` and `X-AspNet-Version` (`enableVersionHeader="false"`), and sets `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Strict-Transport-Security`, and `Permissions-Policy`.
 
 ---
 
-## 5. Security & Git Hygiene (Preventing Password Leaks)
+## 5. Security & Git Hygiene (No Committed Secrets)
 
 > [!CAUTION]
-> **Never commit production passwords or sensitive connection strings into public Git repositories!**
+> **Never commit production SQL passwords or live SMTP credentials into Git repositories!**
 
-To maintain clean Git hygiene while sharing a live database among team members:
-1. Keep the local development string pointing to `(localdb)\MSSQLLocalDB` in the version-controlled `Web.config`.
-2. For production deployment on Azure, use **Web.Release.config** transformation or set the connection string directly in the IIS Application Pool or Azure Portal environment settings.
-3. If using an external configuration file:
-   ```xml
-   <connectionStrings configSource="connectionStrings.user.config" />
-   ```
-   Add `connectionStrings.user.config` to `.gitignore`.
+1. Keep `Web.config` pointing to `(localdb)\MSSQLLocalDB` with empty/placeholder SMTP secrets in version control.
+2. Inject production connection strings and SMTP credentials via Azure App Service Application Settings / Connection Strings or untracked local overrides (`*.user.config` ignored by `.gitignore`).
 
 ---
 
 > [!TIP]
-> Ready to explore how users authenticate and navigate roles? Continue to **[Authentication & Role Workflows](Authentication-and-Role-Workflows)**.
+> Ready to explore authentication, login throttling, and SMTP password recovery? Continue to **[Authentication & Role Workflows](Authentication-and-Role-Workflows)**.

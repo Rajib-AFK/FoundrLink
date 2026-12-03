@@ -2,136 +2,147 @@
 
 ## 1. Architectural Baseline & Specifications
 
-FoundrLink is built on Microsoft's enterprise-grade application stack, designed around high cohesion, low coupling, and strict separation of concerns across tiers:
+FoundrLink is built on Microsoft's enterprise application stack, designed around high cohesion, low coupling, and strict separation of concerns across four distinct tiers:
 
-- **Target Framework:** Microsoft .NET Framework 4.8 / 4.7.2
-- **Application Paradigm:** Classic ASP.NET Web Forms
-- **Database Engine:** Microsoft SQL Server (LocalDB `(localdb)\MSSQLLocalDB` / Azure SQL Database)
-- **Data Access Pattern:** Native ADO.NET with Parameterized Queries & `DbHelper` Abstraction
-- **Web Server Host:** IIS 10.0 (Windows Server 2022) / IIS Express 10.0 (Local Dev)
-- **Security & Cryptography:** PBKDF2 with Cryptographic Salt (10,000 iterations) + Legacy SHA-256 fallback
-- **State Management:** Layered State Architecture (ViewState, Session, Application, SQL Server)
+- **Target Framework:** Microsoft .NET Framework 4.7.2 (`FoundrLink.csproj`)
+- **Application Paradigm:** ASP.NET Web Forms with Master Pages, Server-Side Validation Controls, and AJAX `UpdatePanel` partial rendering
+- **Database Engine:** Microsoft SQL Server (`(localdb)\MSSQLLocalDB` / Azure SQL Database — `FoundrLinkDB`)
+- **Data Access Pattern:** Native connected ADO.NET (`SqlConnection`, `SqlCommand`, `SqlDataReader`, `SqlTransaction`) & disconnected ADO.NET (`SqlDataAdapter`, `DataSet`, `DataTable`, `DataRelation`, `DataView`) via `DbHelper` and `DataAccess/` repositories
+- **Web Server Host:** IIS 10.0 (Windows Server 2022 / Azure App Service) & IIS Express 10.0 (Local Dev + `mobile-proxy.js` LAN testing)
+- **Security & Cryptography:** PBKDF2-HMAC-SHA256 (60,000 iterations, 16-byte salt, 32-byte hash) with automatic transparent migration from legacy PBKDF2-HMAC-SHA1 and plain SHA-256 hashes; SHA-256 single-use password reset tokens
+- **State Management:** 4-tier state architecture (`ViewState` with `ViewStateUserKey`, In-Proc `Session` with session rotation & request-scoped DB revalidation, `HttpRuntime.Cache`, `Application` state, and SQL Server)
 
 ---
 
-## 2. Multi-Tier Architecture Diagram
+## 2. Four-Tier Architecture Diagram
 
 ```mermaid
 flowchart TD
     subgraph ClientTier ["1. Client Tier (Browser)"]
-        Browser["Modern Browser (Edge, Chrome, Firefox)"]
-        Assets["Vanilla CSS Design System / Modern JS Interactions"]
+        Browser["Modern Browser (Desktop & Mobile)"]
+        Assets["Local Assets: Content/bootstrap.min.css,<br/>bootstrap-icons.min.css, foundrlink.css, Images/*.svg"]
     end
 
-    subgraph PresentationTier ["2. Presentation Tier (ASP.NET Web Forms)"]
-        MasterSite["Site.Master (Public Portal)"]
+    subgraph PresentationTier ["2. Presentation Tier (ASP.NET Web Forms — 24 Pages)"]
+        MasterSite["Site.Master (Public & Legal)"]
         MasterUser["User.Master (Member Workspace)"]
-        MasterAdmin["Admin.Master (Administration Console)"]
-        
-        PagesPublic["Default.aspx, Login.aspx, Register.aspx"]
-        PagesUser["Dashboard.aspx, ExploreStartups.aspx, StartupDetails.aspx,<br/>ManageStartup.aspx, FindCoFounders.aspx, Messages.aspx, Notifications.aspx"]
-        PagesAdmin["Admin/Dashboard.aspx, Admin/ManageUsers.aspx,<br/>Admin/ManageStartups.aspx, Admin/Reports.aspx"]
-        
-        GlobalAsax["Global.asax (Application Lifecycle & Counters)"]
+        MasterAdmin["Admin.Master (Admin Console)"]
+
+        PagesPublic["Default, Login, Register, ForgotPassword,<br/>ResetPassword, Support, PrivacyPolicy, Terms"]
+        PagesUser["Dashboard, MyStartups, ManageStartup, ExploreStartups,<br/>StartupDetails, TeamDetails, FindCoFounders, Profile,<br/>Settings, CollaborationRequests, Messages, Notifications"]
+        PagesAdmin["Admin/Dashboard, Admin/ManageUsers,<br/>Admin/ManageStartups, Admin/Reports"]
+
+        GlobalAsax["Global.asax.cs (App Counters, UnobtrusiveMode=None, Sanitized Error Log)"]
     end
 
-    subgraph CoreLogic ["3. Domain & Helpers Tier"]
-        DbHelper["Helpers/DbHelper.cs<br/>• Connection Pooling<br/>• ExecuteNonQuery<br/>• ExecuteScalar<br/>• ExecuteDataTable"]
-        SecurityHelper["Helpers/SecurityHelper.cs<br/>• PBKDF2 Salting & Hashing<br/>• Session Authorization<br/>• XSS Sanitization"]
+    subgraph ServicesTier ["3. Application Services & Security Helpers"]
+        Services["Services/ (UserService, StartupService,<br/>ModerationService, EmailService, ValidationService)"]
+        SecurityHelper["Helpers/SecurityHelper.cs<br/>• PBKDF2-SHA256 & Auto-Rehash<br/>• Session Rotation & DB Revalidation<br/>• Cache Login Throttling & Log Redaction<br/>• Magic-Byte Image & Local URL Validation"]
     end
 
-    subgraph DataAccessTier ["4. Data Access Layer"]
-        SqlCmds["Parameterized SqlCommands & SqlDataAdapters"]
-        Transactions["SqlTransaction (ACID Multi-Table Operations)"]
+    subgraph DomainAndDalTier ["4. Domain Models & Repositories (DAL)"]
+        CoreModels["Core/ (BaseEntity, BaseUser -> Founder/Investor/CoFounderUser/AdminUser,<br/>MatchmakingEngine, SessionManager, BackgroundSyncWorker, IRepositories)"]
+        Repositories["DataAccess/ (UserRepository, StartupRepository, AdminRepository,<br/>MessagingRepository, NotificationRepository, DisconnectedReportsRepository)"]
+        DbHelper["Helpers/DbHelper.cs & DbConnectionFactory.cs<br/>(Connected SqlDataReader/Transaction & Disconnected SqlDataAdapter)"]
     end
 
     subgraph DatabaseTier ["5. Relational Persistence Tier"]
-        SQLServer[("Microsoft SQL Server<br/>(LocalDB / Azure SQL)<br/>14 Normalized Tables (3NF)")]
+        SQLServer[("Microsoft SQL Server — FoundrLinkDB<br/>21 Table Definitions (3NF)<br/>Schema + Migrations 01, 02, 03")]
     end
 
-    Browser -->|HTTP GET / POST| PagesPublic & PagesUser & PagesAdmin
+    Browser -->|HTTP/HTTPS GET & POST| PagesPublic & PagesUser & PagesAdmin
     PagesPublic --> MasterSite
     PagesUser --> MasterUser
     PagesAdmin --> MasterAdmin
-    
+
     PagesPublic & PagesUser & PagesAdmin --> GlobalAsax
-    PagesPublic & PagesUser & PagesAdmin --> SecurityHelper
-    PagesPublic & PagesUser & PagesAdmin --> DbHelper
-    
-    DbHelper --> SqlCmds & Transactions
-    SqlCmds & Transactions -->|ADO.NET Connection Pool| SQLServer
+    PagesPublic & PagesUser & PagesAdmin --> Services & SecurityHelper
+    Services --> Repositories & CoreModels & DbHelper
+    PagesUser & PagesAdmin --> Repositories & DbHelper
+    Repositories --> DbHelper
+    DbHelper -->|ADO.NET Connection Pool| SQLServer
 ```
 
 ---
 
 ## 3. Tier Responsibilities & Component Inventory
 
-| Tier | Component / File | Purpose & Responsibilities |
+| Tier | Component / Folder | Purpose & Responsibilities |
 |---|---|---|
-| **Presentation Tier** | `Site.Master` | Public-facing master layout with hero headers, navigation, and marketing footer. |
-| **Presentation Tier** | `User.Master` | Authenticated member layout with collapsible sidebar, active route indicators, user avatar dropdown, and unread notification counter. |
-| **Presentation Tier** | `Admin.Master` | Administrative console layout featuring enterprise branding, quick search, system alerts, and moderation sub-menus. |
-| **Presentation Tier** | Web Forms (`.aspx` + `.aspx.cs`) | UI markup declaration, server control bindings (`asp:Repeater`, `asp:GridView`, `asp:Button`), postback event dispatching, ViewState retention. |
-| **Domain & Security Tier** | `SecurityHelper.cs` | Cryptographic password generation, PBKDF2 comparison, authentication session validation (`IsUserLoggedIn`, `GetCurrentUserId`), and role checking. |
-| **Data Access Tier** | `DbHelper.cs` | High-performance ADO.NET helper encapsulating connection lifetimes, parameterized queries, and safe `DataTable`/scalar consumption. |
-| **Persistence Tier** | `FoundrLinkDB` | Microsoft SQL Server database hosting 14 normalized tables, foreign key constraints, unique constraints, and cascade delete rules. |
+| **Presentation Tier** | `Site.Master`, `User.Master`, `Admin.Master` | Three role-tailored master layouts providing responsive navigation, `ViewStateUserKey` CSRF binding, and `PreRender` unread notification/message badge synchronization. |
+| **Presentation Tier** | 24 Web Forms (`.aspx` + `.aspx.cs`) | Public landing/auth/recovery/legal pages, member workspace (`MyStartups`, `CollaborationRequests`, AJAX-polled `Messages`, etc.), and `/Admin/` console using `EnableClientScript="false"` server-side validators with `ValidationGroup` isolation. |
+| **Presentation Assets** | `Content/`, `Images/`, `favicon.ico` | Local Bootstrap 5 CSS, bundled Bootstrap Icons (`woff`/`woff2`), custom design tokens (`foundrlink.css`), and local SVG fallbacks (`default-avatar.svg`, `default-startup.svg`). |
+| **Services Tier** | `Services/` & `Services/Interfaces/` | `UserService`, `StartupService`, `ModerationService`, `EmailService` (`System.Net.Mail` SMTP), and `ValidationService` returning structured `ServiceResult` responses. |
+| **Security & Helpers** | `Helpers/SecurityHelper.cs` | PBKDF2-SHA256 hashing + legacy rehash migration, SHA-256 reset token hashing, pre-login `SessionIDManager` rotation, request-scoped DB session revalidation, `HttpRuntime.Cache` login throttling, URL log sanitization, and image magic-byte validation. |
+| **Core Domain Tier** | `Core/` | Abstract `BaseEntity` and `BaseUser` hierarchy (`Founder`, `Investor`, `CoFounderUser`, `AdminUser`), `FounderProfile`, `Startup`, `MatchmakingEngine`, `SessionManager`, `BackgroundSyncWorker`, `EntityEvents`, `CustomExceptions`, and `IRepositories`. |
+| **Data Access Tier** | `DataAccess/` & `Helpers/DbHelper.cs` | `DbHelper` (`ExecuteNonQuery`, `ExecuteScalar`, `ExecuteReader` with `CommandBehavior.CloseConnection`, `ExecuteDataTable`, `ExecuteInTransaction`), `DbConnectionFactory`, and domain repositories including `DisconnectedReportsRepository` (`DataSet`, `DataRelation`, `DataView`). |
+| **Persistence Tier** | `Database/` (`FoundrLinkDB`) | 21 normalized table definitions across `FoundrLink_Schema_And_Seed.sql` and migrations `01_PasswordResetTokens.sql`, `02_CollaborationConcurrencyIndexes.sql`, and `03_ModerationResolutionNotes.sql`. |
+| **Automated Tests** | `Tests/TestRunner.cs`, `run-tests.ps1` | Compiled console test harness running 27 automated tests across 8 suites (crypto, URL security, validation, moderation, fallback fixture, password recovery, DAL/OOP, and state/security). |
 
 ---
 
 ## 4. ASP.NET Web Forms Page Lifecycle in FoundrLink
-
-Understanding the page lifecycle is critical when building and extending FoundrLink pages:
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor User as Client Browser
     participant Server as IIS / ASP.NET Engine
+    participant Master as MasterPage (Page_Init / PreRender)
     participant Page as WebForm (.aspx.cs)
+    participant Security as SecurityHelper
     participant DB as SQL Server (ADO.NET)
 
-    User->>Server: HTTP POST (Form submit / Filter click)
-    Server->>Page: Instantiate Page object & Init controls
-    Page->>Page: LoadViewState (Restore control states)
-    Page->>Page: Page_Load(sender, e)
-    Note over Page: Checks IsPostBack.<br/>If !IsPostBack: Load initial data from DB.
-    Page->>DB: DbHelper.ExecuteDataTable(query, params)
-    DB-->>Page: Return DataTable / Records
-    Page->>Page: Control Event Execution (e.g. btnSave_Click, filter Changed)
-    Page->>DB: DbHelper.ExecuteNonQuery (Update records)
-    Page->>Page: SaveViewState (Serialize control states)
-    Page->>Server: Render HTML output
-    Server-->>User: HTTP 200 Response with rendered markup
+    User->>Server: HTTP POST (Form submit / UpdatePanel tick)
+    Server->>Page: Instantiate Page & Master controls
+    Master->>Master: Page_Init: bind ViewStateUserKey = Session.SessionID
+    Page->>Page: LoadViewState (Restore control & ViewState properties)
+    Page->>Security: IsUserLoggedIn() / GetCurrentUserId()
+    Security->>DB: Revalidate Role & Status once per request (fail closed)
+    Page->>Page: Page_Load(sender, e) (!IsPostBack guard)
+    Page->>Page: Server Validation (Page.Validate("vg...") / Page.IsValid)
+    Page->>DB: Service / Repository / DbHelper parameterized query
+    DB-->>Page: Return DataTable / Domain Entity / Scalar
+    Master->>Master: PreRender: refresh unread badge counts
+    Page->>Page: SaveViewState & Render HTML (Mode="Encode" / HtmlEncode)
+    Server-->>User: HTTP 200 (or 302 PRG Redirect)
 ```
 
 ### Key Lifecycle Principles Followed:
-1. **`!IsPostBack` Guarding:** Initial database binding queries (e.g., binding startup details or grid data) are enclosed in `if (!IsPostBack)` blocks to prevent redundant database fetches during button clicks or pagination.
-2. **ViewState Preservation:** Control states such as selected filter categories, search terms, and active tab index are preserved seamlessly across postbacks via Web Forms ViewState.
-3. **Session State Protection:** Protected pages (`Dashboard.aspx`, `ManageStartup.aspx`, `Messages.aspx`, etc.) verify `SecurityHelper.IsUserLoggedIn()` inside `Page_Load`. If the session has expired or is invalid, the request is redirected to `/Login.aspx?returnUrl=...`.
+1. **`!IsPostBack` Guarding:** Initial database binding queries are enclosed in `if (!IsPostBack)` blocks to prevent redundant fetches and avoid overwriting user postback edits.
+2. **Server-Side Validation Without jQuery:** `Global.asax.cs` sets `ValidationSettings.UnobtrusiveValidationMode = UnobtrusiveValidationMode.None`; validators use `EnableClientScript="false"` and explicit `ValidationGroup` scoping so unrelated buttons/search bars never block each other.
+3. **Request-Scoped Session Validation:** Protected pages and `Admin.Master` invoke `SecurityHelper`, which queries `dbo.Users` once per `HttpContext` (`HttpContext.Current.Items`) so suspended or role-changed accounts are blocked immediately.
+4. **Post/Redirect/Get (PRG):** Form submissions such as sending a message (`Messages.aspx.cs`) or resetting a password (`ResetPassword.aspx.cs`) redirect via PRG to prevent duplicate submissions on browser refresh.
 
 ---
 
 ## 5. Architecture Decision Records (ADRs)
 
-### ADR-001: Selection of Classic ASP.NET Web Forms over ASP.NET Core
+### ADR-001: ASP.NET Web Forms (.NET Framework 4.7.2) with Master Pages & Server Validation
 - **Status:** Approved
-- **Context:** The CE545 course curriculum mandates deep mastery of Microsoft .NET Framework architectures, including Master Pages, Server Controls, Page Life Cycle, and ViewState.
-- **Decision:** Build the entire user and admin experience using ASP.NET Web Forms on .NET Framework 4.8.
-- **Consequences:** Provides granular control over page events, built-in validation controls (`RequiredFieldValidator`), and state preservation without requiring external Single Page Application (SPA) frameworks.
+- **Context:** The CE545 curriculum emphasizes mastery of Microsoft .NET Framework Web Forms architectures, Master Pages, Page Life Cycle, ViewState, and native validation controls.
+- **Decision:** Build the 24-page UI using three Master Pages (`Site.Master`, `User.Master`, `Admin.Master`), local Bootstrap 5 assets, and native server-side ASP.NET validation controls (`ValidationGroup` + `EnableClientScript="false"`).
+- **Consequences:** Eliminates external jQuery/CDN runtime dependencies and guarantees strict server-side validation integrity.
 
-### ADR-002: Native ADO.NET over Entity Framework (EF)
+### ADR-002: Native Connected & Disconnected ADO.NET Over Entity Framework
 - **Status:** Approved
-- **Context:** High throughput, explicit SQL control, zero ORM overhead, and educational demonstration of low-level SQL connection pooling, transactions, and parameterization.
-- **Decision:** Implement database interaction using native `System.Data.SqlClient` with centralized execution through `DbHelper.cs`.
-- **Consequences:** Eliminates hidden N+1 query problems, guarantees 100% parameterized queries, and provides optimal execution speed on both local SQL Server LocalDB and Azure SQL.
+- **Context:** Explicit SQL control, connection pooling transparency, zero ORM overhead, and academic verification of both connected and disconnected ADO.NET models.
+- **Decision:** Implement database interaction via `System.Data.SqlClient`, centralized in `Helpers/DbHelper.cs` and `DataAccess/*.cs` repositories (`UserRepository`, `StartupRepository`, `AdminRepository`, `MessagingRepository`, `NotificationRepository`, `DisconnectedReportsRepository`).
+- **Consequences:** Guarantees 100% parameterized queries, explicit `try/catch` `SqlDataReader` cleanup on errors, ACID `SqlTransaction` handling, and in-memory `DataSet`/`DataRelation`/`DataView` demonstrations.
 
-### ADR-003: Salted PBKDF2 Password Hashing
+### ADR-003: 60,000-Iteration PBKDF2-HMAC-SHA256 with Automatic Legacy Migration
 - **Status:** Approved
-- **Context:** Storing plaintext or unsalted passwords creates catastrophic security vulnerabilities.
-- **Decision:** Use PBKDF2 (`Rfc2898DeriveBytes`) with a 16-byte cryptographically random salt generated via `RNGCryptoServiceProvider` and 10,000 iterations.
-- **Format:** `{Iterations}.{Base64Salt}.{Base64Hash}`. Legacy SHA-256 hashes are automatically recognized for backward compatibility.
+- **Context:** Legacy seed accounts used SHA-256 hex digests and early iterations used default PBKDF2-HMAC-SHA1 at 10,000 iterations.
+- **Decision:** Upgrade `SecurityHelper.HashPassword` to `Rfc2898DeriveBytes` with `HashAlgorithmName.SHA256`, 60,000 iterations, and a 16-byte `RNGCryptoServiceProvider` salt (`{Iterations}.{Base64Salt}.{Base64Hash}`), while transparently rehashing legacy logins inside `VerifyPassword`.
+- **Consequences:** Existing seeded accounts continue signing in seamlessly and automatically upgrade to modern PBKDF2-SHA256 hashes on first login.
+
+### ADR-004: Layered Services & Polymorphic OOP Domain Models
+- **Status:** Approved
+- **Context:** Coupling SQL and business rules directly into `.aspx.cs` code-behind files reduces testability and obscures OOP design.
+- **Decision:** Separate reusable business logic into `Services/` (`UserService`, `StartupService`, `ModerationService`, `EmailService`, `ValidationService`) and `Core/` domain models (`BaseEntity` -> `BaseUser` -> `Founder`/`Investor`/`CoFounderUser`/`AdminUser`), exercised in both live pages (`Profile.aspx.cs`, `User.Master.cs`) and `Tests/TestRunner.cs`.
+- **Consequences:** Enables 27 fast unit/integration checks in `run-tests.ps1` and clean runtime polymorphism without string-based switch statements.
 
 ---
 
 > [!TIP]
-> Next, inspect the **[Database Design & Data Dictionary](Database-Design-and-Data-Dictionary)** to explore the 14-table schema and relational models.
+> Next, inspect the **[Database Design & Data Dictionary](Database-Design-and-Data-Dictionary)** to explore the 21-table schema and migration scripts.

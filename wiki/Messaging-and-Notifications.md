@@ -1,148 +1,61 @@
 # Messaging & Notifications
 
-FoundrLink provides real-time collaborative communication through threaded direct messaging and an actionable notification center.
+FoundrLink provides near-real-time collaborative communication through AJAX-polled threaded direct messaging (`Messages.aspx`), live header unread badges (`User.Master`), and an actionable notification center (`Notifications.aspx`).
 
 ---
 
 ## 1. Direct Messaging System (`Messages.aspx`)
 
-The `Messages.aspx` interface offers a full-featured, two-pane chat workspace:
+The `Messages.aspx` interface offers a two-pane chat workspace powered by ASP.NET AJAX `<asp:ScriptManager>`, conditional `<asp:UpdatePanel>` regions (`upThreads`, `upMessages`, `upChatPoll`), and `<asp:Timer ID="tmrChatPoll" Interval="3000" />`:
 
 ```mermaid
 flowchart LR
-    subgraph LeftPane ["Left Sidebar: Conversations List"]
-        SearchUser["Search conversations"]
-        ThreadList["Thread Cards:<br/>• Partner Avatar & Name<br/>• Last Message Snippet<br/>• Timestamp & Unread Badge"]
+    subgraph LeftPane ["Left Sidebar: upThreads (UpdatePanel)"]
+        SearchUser["txtSearchThreads (AutoPostBack search)"]
+        ThreadList["Thread Cards:<br/>• Partner Avatar (ResolveAvatarUrl)<br/>• Partner Name & Last Message<br/>• Timestamp & Unread Dot"]
     end
 
-    subgraph RightPane ["Right Panel: Active Message Thread"]
-        Header["Recipient Profile Header & Status"]
-        MessageHistory["Message Scroll Container:<br/>• Received Bubbles (Left)<br/>• Sent Bubbles (Right)<br/>• Formatted Timestamps"]
-        InputArea["Message Textarea (`txtMessage`) + Send Button (`btnSend`)"]
+    subgraph RightPane ["Right Panel: upMessages (UpdatePanel)"]
+        Header["Recipient Profile Header + View Profile link"]
+        MessageHistory["Message Scroll Container (#msgScrollArea):<br/>• Received Bubbles (Left)<br/>• Sent Bubbles (Right)<br/>• HtmlEncode + Checkmark"]
+        InputArea["txtMessageInput + btnSend (vgSendMessage)"]
     end
 
-    LeftPane -->|Select Conversation| RightPane
-    InputArea -->|Submit| InsertDB["Insert into dbo.Messages<br/>Update dbo.Conversations.LastMessageAt"]
+    Timer["upChatPoll: tmrChatPoll (3s)"] -->|Checks MAX(MessageId)| CheckNew{"latestMessageId > LastSeenMessageId?"}
+    CheckNew -- "Yes" --> Refresh["LoadThreads + LoadMessages + ScrollChatToBottom"]
+    InputArea -->|PRG Postback| InsertDB["Insert dbo.Messages + Update dbo.Conversations.LastMessageAt"]
 ```
 
-### Key Technical Implementation Details:
-1. **Conversation Threading:**
-   - Conversations are established between two unique users in `dbo.Conversations`.
-   - The thread query fetches participants, the most recent message snippet, and an unread count:
-     ```sql
-     SELECT c.ConversationId, 
-            CASE WHEN c.User1Id = @CurrentUserId THEN u2.FullName ELSE u1.FullName END AS PartnerName,
-            CASE WHEN c.User1Id = @CurrentUserId THEN u2.AvatarUrl ELSE u1.AvatarUrl END AS PartnerAvatar,
-            m.Content AS LastMessage,
-            m.SentAt AS LastSentAt,
-            (SELECT COUNT(1) FROM dbo.Messages WHERE ConversationId = c.ConversationId AND ReceiverId = @CurrentUserId AND IsRead = 0) AS UnreadCount
-     FROM dbo.Conversations c
-     INNER JOIN dbo.Users u1 ON c.User1Id = u1.UserId
-     INNER JOIN dbo.Users u2 ON c.User2Id = u2.UserId
-     LEFT JOIN dbo.Messages m ON m.MessageId = (
-         SELECT TOP 1 MessageId FROM dbo.Messages 
-         WHERE ConversationId = c.ConversationId ORDER BY SentAt DESC
-     )
-     WHERE c.User1Id = @CurrentUserId OR c.User2Id = @CurrentUserId
-     ORDER BY c.LastMessageAt DESC;
-     ```
-
-2. **Marking Messages as Read:**
-   - Selecting a conversation executes an update query:
-     ```sql
-     UPDATE dbo.Messages 
-     SET IsRead = 1 
-     WHERE ConversationId = @ConversationId AND ReceiverId = @CurrentUserId;
-     ```
-
-3. **Sending a Message:**
-   - Typing a message and clicking **Send** triggers `btnSend_Click`:
-     ```csharp
-     protected void btnSend_Click(object sender, EventArgs e)
-     {
-         if (string.IsNullOrWhiteSpace(txtMessage.Text)) return;
-
-         int currentUserId = Convert.ToInt32(Session["UserId"]);
-         int conversationId = Convert.ToInt32(hfActiveConversationId.Value);
-         int recipientId = Convert.ToInt32(hfRecipientId.Value);
-
-         string insertSql = @"
-             INSERT INTO dbo.Messages (ConversationId, SenderId, ReceiverId, Content, IsRead, SentAt)
-             VALUES (@ConversationId, @SenderId, @ReceiverId, @Content, 0, SYSUTCDATETIME());
-
-             UPDATE dbo.Conversations 
-             SET LastMessageAt = SYSUTCDATETIME() 
-             WHERE ConversationId = @ConversationId;";
-
-         DbHelper.ExecuteNonQuery(insertSql,
-             DbHelper.CreateParam("@ConversationId", SqlDbType.Int, conversationId),
-             DbHelper.CreateParam("@SenderId", SqlDbType.Int, currentUserId),
-             DbHelper.CreateParam("@ReceiverId", SqlDbType.Int, recipientId),
-             DbHelper.CreateParam("@Content", SqlDbType.NVarChar, txtMessage.Text.Trim()));
-
-         txtMessage.Text = string.Empty;
-         LoadMessageHistory(conversationId);
-     }
-     ```
+### Key Implementation Details (`Messages.aspx` & `Messages.aspx.cs`):
+1. **Real-Time 3-Second Polling (`tmrChatPoll_Tick`):**
+   - Stores `LastSeenMessageId` in `ViewState` on initial `!IsPostBack` load.
+   - Every 3,000 ms, `tmrChatPoll_Tick` queries `SELECT ISNULL(MAX(MessageId), 0) FROM dbo.Messages WHERE ReceiverId = @UserId OR SenderId = @UserId`.
+   - Only when a newer `MessageId` exists does it rebind `upThreads` and `upMessages` and inject a startup script scrolling `#msgScrollArea` to the bottom—avoiding unnecessary DOM flicker.
+2. **Thread Search & Unread Tracking:**
+   - Searching threads filters by partner `FullName` or `Company` via `txtSearchThreads_TextChanged` and updates `upThreads`.
+   - Opening a thread marks unread messages (`ReceiverId = @UserId AND IsRead = 0`) as read (`IsRead = 1`).
+3. **Auto-Expanding Multiline Composer, Validation, XSS Encoding & PRG:**
+   - `txtMessageInput` uses `TextMode="MultiLine"` (`Rows="1"`) with auto-resize up to `120px`; pressing `Enter` submits the message via `btnSend`, while `Shift + Enter` inserts a newline.
+   - `ValidationGroup="vgSendMessage"` pairs `RequiredFieldValidator` with `CustomValidator` (`cvMessageInput_ServerValidate`), enforcing active non-self partner verification, `ValidationService.SanitizeText`, and a 2,000-character limit.
+   - Rendered message text is HTML-encoded (`Server.HtmlEncode(...)`) with newline `<br/>` formatting, while partner names and headers use `Mode="Encode"` and `<%#: ... %>`.
+   - `btnSend_Click` persists the message and executes a PRG redirect (`~/Messages.aspx?partnerId=...`) so browser refreshes never duplicate sent messages.
 
 ---
 
 ## 2. Actionable Notification Center (`Notifications.aspx`)
 
-The `Notifications.aspx` hub organizes incoming alerts, connection invitations, and platform updates.
+The `Notifications.aspx` hub organizes incoming alerts, collaboration/connection invitations, and platform updates:
 
 ### Categorized Filter Tabs:
 - **All Notifications:** Complete chronological stream.
-- **Requests:** Connection requests requiring manual user decision (Accept / Decline).
-- **Matches:** System-generated recommendations when a founder's needs match your skill matrix.
-- **Activity:** Alerts on startup updates, comments, and profile views.
-- **System:** Administrative announcements and verification status alerts.
+- **Requests:** Connection and collaboration requests requiring user action (`Accept` / `Decline`).
+- **Matches:** System-generated co-founder/startup match alerts.
+- **Activity:** Alerts on startup updates, profile views, and activity.
+- **System:** Administrative announcements and moderation/verification updates.
 
-### Interactive Action Hooks (Accept / Decline):
-When a notification has `ActionRequired = 1`, the UI renders inline action buttons directly within the repeater:
-
-```html
-<asp:Repeater ID="rptNotifications" runat="server" OnItemCommand="rptNotifications_ItemCommand">
-  <ItemTemplate>
-    <div class='<%# Convert.ToBoolean(Eval("IsRead")) ? "notification-card read" : "notification-card unread" %>'>
-      <div class="notification-body">
-        <h4><%# Eval("Title") %></h4>
-        <p><%# Eval("Message") %></p>
-        <span class="timestamp"><%# Eval("CreatedAt", "{0:MMM dd, yyyy HH:mm}") %></span>
-      </div>
-      
-      <asp:PlaceHolder ID="phActions" runat="server" Visible='<%# Eval("ActionRequired") %>'>
-        <div class="notification-actions">
-          <asp:Button ID="btnAccept" runat="server" Text="Accept" 
-                      CssClass="btn btn-sm btn-primary" 
-                      CommandName="Accept" CommandArgument='<%# Eval("NotificationId") %>' />
-          <asp:Button ID="btnDecline" runat="server" Text="Decline" 
-                      CssClass="btn btn-sm btn-outline" 
-                      CommandName="Decline" CommandArgument='<%# Eval("NotificationId") %>' />
-        </div>
-      </asp:PlaceHolder>
-    </div>
-  </ItemTemplate>
-</asp:Repeater>
-```
-
-### Global Unread Notification Counter (`User.Master.cs`):
-The top navigation bar dynamically calculates the total unread count on every request:
-```csharp
-private void LoadUnreadNotificationCount()
-{
-    if (Session["UserId"] != null)
-    {
-        int userId = Convert.ToInt32(Session["UserId"]);
-        string sql = "SELECT COUNT(1) FROM dbo.Notifications WHERE UserId = @UserId AND IsRead = 0";
-        int unread = Convert.ToInt32(DbHelper.ExecuteScalar(sql, 
-            DbHelper.CreateParam("@UserId", SqlDbType.Int, userId)));
-
-        lblNotificationCount.Text = unread.ToString();
-        lblNotificationCount.Visible = (unread > 0);
-    }
-}
-```
+### Interactive Actions & State Handling:
+- Supports `LinkButton` command actions (`MarkRead`, `Accept`, `Decline`, `MarkAllRead`) with state validation so already-processed requests cannot be re-executed.
+- `User.Master.cs` refreshes the global unread notification and unread message badges during `Page_PreRender`, ensuring counts reflect actions taken during the current postback immediately.
 
 ---
 

@@ -1,9 +1,9 @@
 # Project Overview & Vision
 
 ## 1. Executive Summary
-**FoundrLink** is a centralized, enterprise-grade digital platform engineered to bridge the critical matchmaking gap between early-stage technical builders, business co-founders, and angel/venture capital investors. While early-stage startup ideation is abundant, research consistently reveals that over 65% of high-potential ventures collapse prior to institutional financing due to co-founder misalignment and inefficient capital discovery. 
+**FoundrLink** is a centralized, enterprise-grade digital platform engineered to bridge the critical matchmaking gap between early-stage technical builders, business co-founders, and angel/venture capital investors. While early-stage startup ideation is abundant, research consistently reveals that over 65% of high-potential ventures collapse prior to institutional financing due to co-founder misalignment and inefficient capital discovery.
 
-FoundrLink addresses this friction through a vetted matchmaking engine featuring multi-dimensional compatibility scoring, structured startup profiles, direct threaded messaging channels, role-based workflows, and administrative oversight. Built on Microsoft .NET Framework 4.8 and ASP.NET Web Forms, the system emphasizes robust data access via native ADO.NET, object-oriented domain modeling, and session-state persistence.
+FoundrLink addresses this friction through a vetted matchmaking engine (`MatchmakingEngine`), structured startup profiles, direct threaded messaging with AJAX polling, role-based workflows, SMTP password recovery, and administrative moderation. Built on **Microsoft .NET Framework 4.7.2** and **ASP.NET Web Forms**, the system emphasizes clean layered design across presentation Web Forms, application services, object-oriented domain models, and native connected/disconnected ADO.NET data access.
 
 ---
 
@@ -28,32 +28,33 @@ mindmap
   root((FoundrLink Ecosystem))
     Founders
       Create & Manage Startup Listings
+      Monitor Portfolio in MyStartups
       Define Open Positions & Roles
       Post Milestone Updates
-      Review Co-Founder Applications
+      Review Collaboration Requests
     Co-Founders & Builders
       Discover Startups by Stage & Sector
       Filter by Required Tech Stack
       Highlight "I Can Offer" & "Looking For"
-      Send Direct Connection Requests
+      Apply & Connect Directly
     Investors & Angels
       Browse Curated Deal Flow
       Inspect Traction & MRR Metrics
-      Request Decks & Introduction
-      Filter by Target Ticket Size
+      Request Decks & Introductions
+      Filter by Stage & Industry
     Platform Administrators
-      Monitor Platform Growth KPIs
-      Audit New User Registrations
+      Monitor Platform KPIs & Charts
+      Audit & Manage User Accounts
       Moderate & Approve Startup Listings
-      Resolve Reported Violations
+      Resolve Violation Tickets with Notes
 ```
 
 | Stakeholder Persona | Key Needs | Pain Points | Primary System Usage |
 |---|---|---|---|
-| **Founders** | Visibility for startup, finding complementary technical/operational talent, discovering active seed investors. | High noise-to-signal ratio on generic social platforms; cold outreach often ignored. | Create & manage startup listings, publish team needs, request introductions, review applicant profiles. |
-| **Co-Founders / Builders** | Finding vetted early-stage startups with genuine traction, equity transparency, and compatible culture. | Unclear commitment expectations; difficulty assessing founder credibility. | Browse startups by industry and required skills; connect directly with founders; showcase skill portfolios. |
-| **Investors** | Curated deal flow, verified founder credentials, stage-appropriate check sizes, and clear traction metrics. | Overwhelmed inbox with spam; lack of standardized metrics in informal pitches. | Filter startups by sector/stage; evaluate problem-solution statements; request pitch decks and schedule meetings. |
-| **Platform Admins** | Quality assurance, user verification, compliance monitoring, and platform growth metrics. | Fraudulent pitch submissions; abusive direct outreach; duplicate accounts. | Supervise registration queue, review startup submissions, resolve reported violations (#RPT-xxx), track operational KPIs. |
+| **Founders** | Visibility for startup, finding complementary technical/operational talent, discovering active seed investors. | High noise-to-signal ratio on generic social platforms; cold outreach often ignored. | Manage venture portfolio (`MyStartups.aspx`), create/edit startup listings (`ManageStartup.aspx`), publish team needs, handle `CollaborationRequests.aspx`. |
+| **Co-Founders / Builders** | Finding vetted early-stage startups with genuine traction, equity transparency, and compatible culture. | Unclear commitment expectations; difficulty assessing founder credibility. | Browse startups by industry and required skills (`ExploreStartups.aspx`); inspect teams (`TeamDetails.aspx`); showcase skill matrices (`Profile.aspx`). |
+| **Investors** | Curated deal flow, verified founder credentials, stage-appropriate check sizes, and clear traction metrics. | Overwhelmed inbox with spam; lack of standardized metrics in informal pitches. | Filter startups by sector/stage; evaluate problem-solution statements (`StartupDetails.aspx`); request pitch decks and message founders. |
+| **Platform Admins** | Quality assurance, user verification, compliance monitoring, and platform growth metrics. | Fraudulent pitch submissions; abusive direct outreach; duplicate accounts. | Supervise user registrations (`Admin/ManageUsers.aspx`), review startup submissions (`Admin/ManageStartups.aspx`), resolve reports (`Admin/Reports.aspx`), monitor KPIs (`Admin/Dashboard.aspx`). |
 
 ---
 
@@ -70,30 +71,31 @@ mindmap
 ## 5. System Scope
 
 ### ✅ In-Scope Features
-1. **Curated Public Discovery & Portals:**
-   - Landing page with verified platform statistics (12,000+ vetted founders, ₹4.2Cr capital deployed, 850+ active funds).
-   - "Actively Raising" showcase cards with direct "Request Deck" capabilities.
-   - Self-service registration and authentication with cryptographic security.
+1. **Curated Public Discovery & Authentication:**
+   - Landing page (`Default.aspx`) with platform statistics, "Actively Raising" showcase cards, and public legal/support routes (`Support.aspx`, `PrivacyPolicy.aspx`, `Terms.aspx`).
+   - Self-service registration (`Register.aspx`), login (`Login.aspx`) with cache-backed throttling and session rotation, and SMTP-based tokenized password recovery (`ForgotPassword.aspx`, `ResetPassword.aspx`).
 2. **Member Collaboration Workspace:**
-   - Interactive user dashboard with connection growth metrics and deadline tracking.
-   - Comprehensive startup profile lifecycle (Create, edit, manage open positions, post updates).
-   - Multi-faceted startup directory with stage, industry, and keyword search filters.
-   - Co-founder discovery directory with skill tags and availability indicators.
-   - Direct 1-on-1 threaded messaging system with read status tracking.
-   - Actionable notification center supporting connection requests with inline Accept/Decline actions.
-   - User account profile customization with "I Can Offer" and "Looking For" matrices.
-3. **Enterprise Administration Console:**
-   - Real-time operational dashboard with key metric counters.
-   - User status management (Active, Pending, Suspended).
-   - Startup moderation queue (Approve, Reject, Under Review).
-   - Report ticketing center with priority triage (High, Medium, Low).
+   - Interactive user dashboard (`Dashboard.aspx`) with connection growth metrics and deadline tracking.
+   - Founder venture portfolio (`MyStartups.aspx`) and full startup lifecycle editor (`ManageStartup.aspx`) with open positions, milestone updates, and FK-safe transactional deletion.
+   - Multi-faceted startup directory (`ExploreStartups.aspx`), startup detail view (`StartupDetails.aspx`), and team breakdown (`TeamDetails.aspx`).
+   - Co-founder discovery directory (`FindCoFounders.aspx`) with skill tags, availability filters, and polymorphic `BaseUser` role profiles (`Profile.aspx`) plus account/security preferences (`Settings.aspx`).
+   - Unified collaboration & connection request hub (`CollaborationRequests.aspx`) with Received/Sent tabs and status filters (`All`, `Pending`, `Accepted`, `Declined`, `Withdrawn`).
+   - Direct 1-on-1 threaded messaging (`Messages.aspx`) featuring 3-second ASP.NET AJAX `UpdatePanel` polling and read-status tracking, paired with an actionable notification center (`Notifications.aspx`) and live header badge refreshes (`User.Master`).
+3. **Enterprise Administration Console (`/Admin/`):**
+   - Real-time operational dashboard (`Admin/Dashboard.aspx`) with live KPI cards and database-backed charts.
+   - User lifecycle management (`Admin/ManageUsers.aspx`) for role assignment, verification badges, and Active/Pending/Suspended toggles.
+   - Startup moderation queue (`Admin/ManageStartups.aspx`) for approving, rejecting, and featuring listings.
+   - Ticketed report moderation (`Admin/Reports.aspx`) with priority triage, `ResolutionNotes` audit history, and `DisconnectedReportsRepository` analytics.
+4. **Developer Tooling & Automated Verification:**
+   - Compiled console regression harness (`run-tests.ps1` executing 27 tests in `Tests/TestRunner.cs`).
+   - Local Wi-Fi/LAN mobile testing reverse proxy (`run-mobile.cmd` + `mobile-proxy.js`).
 
 ### ❌ Out-of-Scope (Deliberate Design Boundaries)
 - **Live Escrow Payment Settlement:** Financial transactions are represented via recorded funding goals and commitments rather than direct third-party payment gateways (Razorpay/Stripe).
-- **Third-Party OAuth Providers:** Focused on robust, self-contained enterprise credential security using PBKDF2/SHA-256 password hashing.
-- **Real-Time WebSocket Servers:** Real-time behavior is achieved using clean ASP.NET Web Forms postbacks, AJAX update patterns, and session-state synchronization.
+- **Third-Party OAuth Providers:** Focused on self-contained enterprise credential security using 60,000-iteration PBKDF2-HMAC-SHA256 hashing and tokenized SMTP recovery.
+- **Dedicated WebSocket Brokers (SignalR):** Near-real-time chat updates are delivered cleanly through ASP.NET AJAX `<asp:ScriptManager>`, conditional `<asp:UpdatePanel>` regions, and `<asp:Timer>` polling in `Messages.aspx`.
 
 ---
 
 > [!NOTE]
-> Proceed to **[System Architecture & Tech Stack](System-Architecture-and-Tech-Stack)** to understand how these requirements translate into our multi-tier architecture.
+> Proceed to **[System Architecture & Tech Stack](System-Architecture-and-Tech-Stack)** to understand how these requirements translate into our 4-tier architecture.

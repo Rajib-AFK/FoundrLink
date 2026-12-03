@@ -1,30 +1,26 @@
 # Getting Started & Local Setup
 
-This guide walks you through setting up the complete **FoundrLink** development environment from scratch on a Windows workstation.
+This guide walks you through setting up the complete **FoundrLink** development environment, running all database migrations, executing the 27-test automated suite, and testing on mobile devices over local Wi-Fi.
 
 ---
 
 ## 1. System Requirements & Prerequisites
 
-Ensure your system meets the following specifications before beginning:
-
 | Component | Minimum Requirement | Recommended |
 |---|---|---|
 | **Operating System** | Windows 10 (64-bit) | Windows 11 Pro / Enterprise |
-| **IDE** | Visual Studio 2022 Community | Visual Studio 2022 / 2026 (any edition) |
+| **IDE** | Visual Studio 2022 Community | Visual Studio 2022 / 2026 |
 | **Workloads** | ASP.NET and web development | ASP.NET and web development + .NET desktop |
-| **Target Framework** | .NET Framework 4.7.2 Developer Pack | .NET Framework 4.8 Developer Pack |
+| **Target Framework** | .NET Framework 4.7.2 Developer Pack | .NET Framework 4.7.2 Developer Pack |
 | **Database** | SQL Server 2016 Express / LocalDB | SQL Server LocalDB `(localdb)\MSSQLLocalDB` |
 | **Web Server** | IIS Express 10.0 (bundled with Visual Studio) | IIS Express 10.0 |
-| **Git Client** | Git for Windows 2.30+ | Git for Windows + GitHub CLI (`gh`) |
+| **Optional Tooling** | Node.js (for `mobile-proxy.js`) | PowerShell 5.1+, Git for Windows |
 
 ---
 
 ## 2. Step-by-Step Installation & Setup
 
 ### Step 1: Clone the Repository
-Open PowerShell or your preferred terminal and clone the repository:
-
 ```powershell
 git clone https://github.com/Rajib-AFK/FoundrLink.git
 cd FoundrLink
@@ -32,98 +28,100 @@ cd FoundrLink
 
 ---
 
-### Step 2: Initialize SQL Server LocalDB & Execute Seed Script
+### Step 2: Initialize `FoundrLinkDB` & Run All Migrations in Order
 
-FoundrLink requires a running SQL Server database named `FoundrLinkDB`.
+FoundrLink targets the **`FoundrLinkDB`** database.
 
 1. **Verify LocalDB is running:**
    ```powershell
    sqllocaldb info MSSQLLocalDB
-   ```
-   If it is stopped, start the instance:
-   ```powershell
    sqllocaldb start MSSQLLocalDB
    ```
 
-2. **Execute the Database Creation & Seed Script:**
-   You can run the script using `sqlcmd` from your terminal or via SQL Server Management Studio (SSMS):
-
-   *Using `sqlcmd`:*
+2. **Execute the base schema/seed script and migrations 01–03 in order:**
    ```powershell
    sqlcmd -S "(localdb)\MSSQLLocalDB" -i "Database\FoundrLink_Schema_And_Seed.sql"
+   sqlcmd -S "(localdb)\MSSQLLocalDB" -i "Database\01_PasswordResetTokens.sql"
+   sqlcmd -S "(localdb)\MSSQLLocalDB" -i "Database\02_CollaborationConcurrencyIndexes.sql"
+   sqlcmd -S "(localdb)\MSSQLLocalDB" -i "Database\03_ModerationResolutionNotes.sql"
    ```
-
-   *Using Visual Studio:*
-   - Open Visual Studio.
-   - Go to **View** -> **SQL Server Object Explorer**.
-   - Expand `(localdb)\MSSQLLocalDB`.
-   - Right-click and choose **New Query**.
-   - Open `Database/FoundrLink_Schema_And_Seed.sql`, paste its contents, and click **Execute (Ctrl+Shift+E)**.
+   All four scripts are idempotent and preserve existing records when re-run.
 
 ---
 
-### Step 3: Verify or Update `Web.config` Connection String
+### Step 3: Verify `Web.config` & Optional Local SMTP Settings
 
-Open `Web.config` in the root folder. Verify that the connection string points to your local database:
+Open `Web.config` in the root folder and verify the `FoundrLinkDb` connection string:
 
 ```xml
 <connectionStrings>
-  <add name="FoundrLinkDb" 
-       connectionString="Data Source=(localdb)\MSSQLLocalDB;Initial Catalog=FoundrLinkDb;Integrated Security=True;MultipleActiveResultSets=True;" 
+  <add name="FoundrLinkDb"
+       connectionString="Data Source=(localdb)\MSSQLLocalDB;Initial Catalog=FoundrLinkDB;Integrated Security=True;MultipleActiveResultSets=True;Connect Timeout=3;"
        providerName="System.Data.SqlClient" />
 </connectionStrings>
 ```
 
-> [!NOTE]
-> If using SQL Server Express instead of LocalDB, change `Data Source=(localdb)\MSSQLLocalDB` to `Data Source=.\SQLEXPRESS;Integrated Security=True;Initial Catalog=FoundrLinkDb;`.
+If you want to test **Forgot Password / Reset Password** email delivery locally (`Services/EmailService.cs`), set the SMTP keys in `<appSettings>` locally (never commit personal credentials to Git):
+- `AppBaseUrl` (e.g., `https://localhost:44311` or your IIS Express port)
+- `SmtpHost`, `SmtpPort` (`587`), `SmtpUsername`, `SmtpPassword`, `SmtpFromEmail`, `SmtpFromName` (`FoundrLink`), `SmtpEnableSsl` (`true`)
 
 ---
 
-### Step 4: Open and Build the Solution in Visual Studio
+### Step 4: Build & Run the Automated Test Harness (`run-tests.ps1`)
 
-1. Double-click `FoundrLink.sln` to open the project in Visual Studio.
-2. Ensure the build configuration is set to **Debug** and **Any CPU**.
-3. Restore NuGet packages (if prompted) via **Tools** -> **NuGet Package Manager** -> **Restore NuGet Packages**.
-4. Build the solution via **Build** -> **Rebuild Solution** (or press `Ctrl+Shift+B`).
-5. Confirm that the build finishes with **0 Errors**.
+FoundrLink includes a compiled console test runner (`Tests/TestRunner.cs`) covering 27 automated tests across 8 suites:
+- Cryptography (60,000-iteration PBKDF2-SHA256 & legacy SHA-256 fallback)
+- Open-redirect URL validation & sensitive query-parameter log redaction
+- Input validation & XSS sanitization
+- Moderation report formatting
+- Offline fallback store fixture (`LocalFallbackStore`)
+- SMTP password recovery error paths
+- DAL parameter helpers & polymorphic `BaseUser` dispatch
+- Session/role extraction & cache-backed login throttling
 
----
-
-### Step 5: Run the Application via IIS Express
-
-1. Set `FoundrLink` as the **Startup Project** (right-click the project in Solution Explorer -> *Set as Startup Project*).
-2. Right-click `Default.aspx` and select **Set As Start Page**.
-3. Press **F5** (or click the green **IIS Express (Google Chrome / Edge)** button).
-4. Visual Studio will spin up IIS Express and open your default browser at a URL like:
-   ```
-   http://localhost:50321/Default.aspx
-   ```
+Run it from PowerShell in the project root:
+```powershell
+.\run-tests.ps1
+```
 
 ---
 
-## 3. Pre-Configured Test Accounts
+### Step 5: Open & Run in Visual Studio (or Mobile LAN Proxy)
 
-Use any of the following accounts to test role-specific experiences:
+1. Open `FoundrLink.sln` in Visual Studio.
+2. Ensure `FoundrLink` is set as the **Startup Project** and `Default.aspx` is the Start Page.
+3. Press **F5** to launch IIS Express.
+
+#### Optional: Mobile Device Testing on Local Wi-Fi
+To preview responsive layouts from a phone on the same Wi-Fi network, run:
+```powershell
+.\run-mobile.cmd
+```
+`mobile-proxy.js` starts IIS Express on port `50379` and exposes a LAN reverse proxy on port `3000` (`http://<local-ip>:3000/`), rewriting redirects and stripping `; Secure` cookie flags for local HTTP testing.
+
+---
+
+## 3. Pre-Configured Test Accounts (`@ripaldesign.studio`)
 
 | Role | Email | Password | Access Target |
 |---|---|---|---|
-| **Administrator** | `admin@ripaldesign.studio` | `Password123` | Redirects to `/Admin/Dashboard.aspx` |
-| **Startup Founder** | `founder@ripaldesign.studio` | `Password123` | Redirects to `/Dashboard.aspx` |
-| **Technical Co-Founder** | `cofounder@ripaldesign.studio` | `Password123` | Profile showcases skills and compatibility |
-| **Angel Investor** | `investor@ripaldesign.studio` | `Password123` | Access to deal flow and request pitch deck |
+| **Platform Admin** | `admin@ripaldesign.studio` | `Password123` | `/Admin/Dashboard.aspx` |
+| **Startup Founder** | `founder@ripaldesign.studio` | `Password123` | `/Dashboard.aspx` |
+| **Technical Co-Founder** | `cofounder@ripaldesign.studio` | `Password123` | `/Profile.aspx` |
+| **Angel Investor** | `investor@ripaldesign.studio` | `Password123` | `/ExploreStartups.aspx` |
 
 ---
 
 ## 4. Verification & Smoke Test Checklist
 
-- [ ] **Home Page Loads:** `http://localhost:50321/Default.aspx` displays hero banner, statistics (12,000+ Founders, ₹4.2Cr Deployed), and deal showcase cards.
-- [ ] **Registration Works:** Visit `/Register.aspx`, create a test account, and confirm record is inserted into `dbo.Users`.
-- [ ] **Admin Login Works:** Sign in with `admin@ripaldesign.studio` / `Password123` and verify `/Admin/Dashboard.aspx` renders KPI cards.
-- [ ] **Startup Discovery:** Visit `/ExploreStartups.aspx`, apply an industry filter (e.g. `FinTech`), and ensure filtered cards render.
-- [ ] **Co-Founder Search:** Visit `/FindCoFounders.aspx` and test searching by role or tech stack.
-- [ ] **Direct Messaging:** Open `/Messages.aspx` and verify conversation threads load.
+- [ ] **Automated Suite Passes:** `.\run-tests.ps1` reports `27 Passed | 0 Failed`.
+- [ ] **Home Page Loads:** `/Default.aspx` renders platform metrics, active raises, and local SVG assets.
+- [ ] **Auth & Recovery:** `/Register.aspx`, `/Login.aspx` (with throttling/session rotation), and `/ForgotPassword.aspx` -> `/ResetPassword.aspx` work cleanly.
+- [ ] **Admin Login Works:** Sign in with `admin@ripaldesign.studio` / `Password123` and verify `/Admin/Dashboard.aspx` charts and KPI cards render.
+- [ ] **Startup & Co-Founder Workflows:** `/MyStartups.aspx`, `/ManageStartup.aspx`, `/ExploreStartups.aspx`, `/FindCoFounders.aspx`, and `/CollaborationRequests.aspx` operate without errors.
+- [ ] **AJAX Polling Messaging:** Open `/Messages.aspx`, send a message, and verify partial `UpdatePanel` polling refreshes new messages automatically.
 
 ---
 
 > [!TIP]
-> Facing issues connecting to the database or running IIS Express? Refer to the **[Troubleshooting & FAQ](Troubleshooting-and-FAQ)** guide.
+> Facing issues connecting to `FoundrLinkDB` or running IIS Express? Refer to **[Troubleshooting & FAQ](Troubleshooting-and-FAQ)**.

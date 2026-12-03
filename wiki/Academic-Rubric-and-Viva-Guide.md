@@ -1,101 +1,79 @@
 # Academic Rubric & Viva Guide
 
-This document maps the **FoundrLink** architecture and implementation directly to the academic rubric for **CE545: Enterprise Computing Through .NET Frameworks**, providing comprehensive technical justifications and model viva responses.
+This document maps the **FoundrLink** implementation directly to the academic rubric for **CE545: Enterprise Computing Through .NET Frameworks**, aligned with [`TSEE_COMPLIANCE.md`](https://github.com/Rajib-AFK/FoundrLink/blob/main/TSEE_COMPLIANCE.md).
 
 ---
 
 ## 1. Academic Rubric Alignment Matrix
 
-| Evaluation Stage | Marks | Requirements Prescribed | FoundrLink Implementation & Artifact Evidence |
-|---|:---:|---|---|
-| **TCIE-I: Exploration & UI** | 20 | Problem exploration, user personas, market citations, SRS specifications, Figma wireframes. | • 18 UI screens matching Figma specifications.<br/>• Comprehensive problem analysis citing Harvard research.<br/>• Detailed SRS in `docs/03-requirements.md`. |
-| **TCIE-II: Layouts & Database** | 20 | Multi-tier architecture, normalized ERD (3NF), database schema, master pages layout hierarchy. | • 3 Master Pages (`Site.Master`, `User.Master`, `Admin.Master`).<br/>• 14 normalized SQL tables with referential integrity.<br/>• Multi-tier architecture blueprint in `docs/05-system-architecture.md`. |
-| **TSEE: Implementation** | 50 | Full functional Web Forms implementation, ADO.NET data access, OOP principles, collections, state management, Git audit. | • 18+ Web Forms (`.aspx` + `.cs`).<br/>• Zero-ORM high-performance ADO.NET with `DbHelper.cs`.<br/>• PBKDF2 cryptography with `RNGCryptoServiceProvider`.<br/>• ViewState, In-Proc Session, and Application state layers. |
+| Criterion | Weight | Verified Repository Evidence |
+|---|:---:|---|
+| **1. Implementation of Layouts** | 20 marks | 3 Master Pages (`Site.Master`, `User.Master`, `Admin.Master`), **24 `.aspx` Web Forms**, local Bootstrap/Bootstrap Icons CSS (`Content/`), local SVG placeholders (`Images/`), and server-side validation (`EnableClientScript="false"`, `ValidationGroup`, `ValidationSummary`). |
+| **2. Database Connectivity** | 10 marks | `Web.config` (`FoundrLinkDB`), `Helpers/DbHelper.cs`, `DataAccess/*.cs`, `Database/FoundrLink_Schema_And_Seed.sql` + migrations `01`–`03` (**21 tables**). Covers both connected (`SqlDataReader` + `SqlTransaction`) and disconnected (`SqlDataAdapter`, `DataSet`, `DataRelation`, `DataView`) ADO.NET. |
+| **3. OOP Concepts & Collections** | 5 marks | `Core/Models/BaseEntity.cs`, `Core/Models/BaseUser.cs`, `Core/Models/SpecializedUsers.cs` (`Founder`, `Investor`, `CoFounderUser`, `AdminUser`), `Core/Interfaces/IRepositories.cs`, runtime polymorphism in `Profile.aspx.cs` & `User.Master.cs`, and `List<T>` / `Dictionary<K,V>` / `HashSet<T>`. |
+| **4. State Management** | 5 marks | `Helpers/SecurityHelper.cs` (30-min In-Proc `Session`, `SessionIDManager` rotation, DB revalidation), Master Pages (`ViewStateUserKey = Session.SessionID`), `Global.asax.cs` (`Application` lock/unlock counters), `HttpRuntime.Cache` (login throttling & session handoff). |
+| **5. Version Control Using GitHub** | 5 marks | Structured incremental commit roadmap on `main` + synchronized GitHub/Gitea Wiki documentation. |
+| **6. Voice-Viva & Testing** | 5 marks | **27 automated unit/integration tests** across 8 suites in `Tests/TestRunner.cs` executed via `.\run-tests.ps1`. |
 
 ---
 
 ## 2. Demonstration of Object-Oriented Programming (OOP) Principles
 
-FoundrLink's C# codebase rigorously exercises the four pillars of Object-Oriented Programming:
-
 ### 1. Encapsulation
-- **Implementation:** Data properties and implementation logic are bundled together, shielding internal state from arbitrary external mutation.
-- **Evidence:** 
-  - [`Helpers/DbHelper.cs`](file:///D:/dotnet/Foundrlink_new/FoundrLink/Helpers/DbHelper.cs) encapsulates connection string resolution, connection lifetime management (`using (var conn = ...)`), and SQL parameter binding. Code-behind pages never interact with low-level ADO.NET plumbing directly.
-  - Form validation rules and credential hashing in [`Helpers/SecurityHelper.cs`](file:///D:/dotnet/Foundrlink_new/FoundrLink/Helpers/SecurityHelper.cs) hide iteration count, salt generation, and bitwise comparison behind clean public interfaces (`HashPassword`, `VerifyPassword`).
+- **`Core/Models/BaseUser.cs`:** Private backing fields `_fullName` and `_email` guarded by property setters that trim, normalize, validate email syntax via regex, and throw `FoundrLinkValidationException` (`Core/Exceptions/CustomExceptions.cs`) on invalid values.
+- **`Helpers/DbHelper.cs` & `Helpers/SecurityHelper.cs`:** Encapsulate connection pooling, `try/catch` reader disposal, 60,000-iteration PBKDF2-SHA256 derivation, and constant-time comparison behind clean static APIs.
 
-### 2. Inheritance
-- **Implementation:** Derived classes inherit properties and behaviors from base framework classes, establishing clear specialized hierarchies.
-- **Evidence:**
-  - All Web Forms pages (`Dashboard.aspx.cs`, `ManageStartup.aspx.cs`, etc.) inherit from `System.Web.UI.Page`.
-  - Master pages (`Site.Master.cs`, `User.Master.cs`, `Admin.Master.cs`) inherit from `System.Web.UI.MasterPage`.
+### 2. Abstraction & Inheritance
+- **Abstract Base Classes:** `BaseEntity` defines `Id`, `CreatedAt`, `UpdatedAt`; `BaseUser : BaseEntity` declares `abstract string GetRoleBadgeCssClass()` and `virtual` permission hooks (`CanCreateStartup()`, `CanRequestDeck()`, `CanModerateContent()`).
+- **Concrete Subclasses (`Core/Models/SpecializedUsers.cs`):** `Founder`, `Investor`, `CoFounderUser`, and `AdminUser` inherit from `BaseUser` and add domain-specific properties and permission overrides.
+- **Interface Contracts:** `Core/Interfaces/IRepositories.cs` (`IRepository<T>`, `IUserRepository`, `IStartupRepository`, `IMessagingRepository`, `INotificationRepository`, `IAdminRepository`) and `Services/Interfaces/` (`IUserService`, `IStartupService`, `IModerationService`, `IEmailService`, `IValidationService`).
 
-### 3. Polymorphism
-- **Implementation:** Methods execute different behaviors based on invocation parameters (overloading) or overridden base behaviors (overriding).
-- **Evidence:**
-  - **Method Overloading:** `DbHelper` provides overloaded methods:
-    - `ExecuteNonQuery(string query)` vs. `ExecuteNonQuery(string query, params SqlParameter[] parameters)`.
-    - `ExecuteScalar(string query)` vs. `ExecuteScalar(string query, params SqlParameter[] parameters)`.
-  - **Lifecycle Overriding:** Overriding virtual lifecycle methods like `Page_Load(object sender, EventArgs e)`, `OnInit()`, and custom event dispatchers.
+### 3. Runtime Polymorphism
+- `UserRepository.GetUserById` instantiates the matching subtype (`Founder`, `Investor`, `CoFounderUser`, or `AdminUser`) typed as `BaseUser`.
+- `Profile.aspx.cs` calls `profileUser.GetRoleBadgeCssClass()`, dynamically dispatching `badge-founder`, `badge-investor`, `badge-cofounder`, or `badge-admin` at runtime without `switch` or `if/else` string branching.
 
-### 4. Abstraction
-- **Implementation:** Complex underlying mechanics (database connection pooling, cryptographic salt derivation, ADO.NET transactions) are hidden behind clear, declarative function signatures.
-- **Evidence:** The presentation layer calls `DbHelper.ExecuteDataTable(query, params)` without needing to know whether the target database is SQL Server LocalDB or Azure SQL PaaS.
+### 4. Generic Collections
+| Collection | Usage in FoundrLink |
+|---|---|
+| `List<T>` | `List<BaseUser>`, `List<Startup>`, `List<string>` (`FounderProfile.GetSkillsList()`), `List<SqlParameter>`, `List<TestResult>` |
+| `Dictionary<TKey, TValue>` | Repository parameter/lookup mappings & `Tests/TestRunner.cs` |
+| `HashSet<string>` | `SecurityHelper.SensitiveLogQueryKeys` redaction set & file extension allowlists |
 
 ---
 
-## 3. Collections Framework & Data Structures
+## 3. Automated Test Suite (`Tests/TestRunner.cs`)
 
-FoundrLink leverages strong typing and efficient data structures throughout its data pipeline:
-
-| Collection / Structure | Usage in FoundrLink | Performance Characteristics |
-|---|---|---|
-| `List<SqlParameter>` | Building dynamic query parameters in search/filter routines (`ExploreStartups.aspx.cs`). | Dynamic resizing $O(1)$ amortized; contiguous memory layout. |
-| `DataTable` / `DataRow` | Transferring tabular database records between ADO.NET and Web Forms Repeater / GridView controls. | In-memory disconnected tabular cache with schema metadata. |
-| `Dictionary<string, object>` | Key-value parameter mappings and session state storage. | $O(1)$ constant-time lookup based on hash codes. |
-| `HashSet<int>` | Deduplicating conversation participant IDs and connection requests. | $O(1)$ membership testing to eliminate redundant processing. |
+Execute `.\run-tests.ps1` to build `FoundrLink.csproj` and run **27 automated tests** across **8 suites** in an isolated reflection process:
+1. `RunCryptoTests` (PBKDF2 60,000-iteration format, valid/invalid verification, legacy SHA-256 fallback)
+2. `RunUrlSecurityTests` (`IsLocalUrl` open-redirect defenses & `SanitizeUrlForLogging` redaction)
+3. `RunValidationTests` (email, password policy, XSS sanitization)
+4. `RunModerationTests` (ticket code formatting & resolution notes)
+5. `RunFallbackStoreTests` (`LocalFallbackStore` offline test fixture)
+6. `RunPasswordRecoveryTests` (`EmailService` configuration & error-path checks)
+7. `RunDatabaseAndOopTests` (DAL parameters, `BaseUser` encapsulation & runtime polymorphism)
+8. `RunStateAndSecurityTests` (account status/role extraction & `HttpRuntime.Cache` login throttling)
 
 ---
 
 ## 4. Key Viva Questions & Model Answers
 
-### Q1: Why did you choose native ADO.NET instead of Entity Framework (EF)?
+### Q1: How do you demonstrate both Connected and Disconnected ADO.NET?
 > **Model Answer:**  
-> "We chose native ADO.NET with parameterized queries and a centralized helper abstraction (`DbHelper.cs`) for three primary reasons:  
-> 1. **Performance & Control:** ADO.NET offers zero-overhead execution and precise control over the generated SQL queries, preventing common ORM pitfalls like the $N+1$ query problem.  
-> 2. **Security:** Every query uses strongly typed `SqlParameter` objects, providing complete immunity against SQL injection vulnerabilities.  
-> 3. **Architectural Mastery:** It directly satisfies the CE545 enterprise computing rubric by demonstrating deep understanding of connection lifetimes, data adapters, connection pooling, and disconnected `DataTable` architectures."
+> "Connected ADO.NET is implemented in `Helpers/DbHelper.cs` via `ExecuteNonQuery`, `ExecuteScalar`, `ExecuteReader` (using `CommandBehavior.CloseConnection` with explicit `try/catch` cleanup on failure), and `ExecuteInTransaction` (`SqlTransaction`). Disconnected ADO.NET is implemented via `DbHelper.ExecuteDataTable` and `DataAccess/DisconnectedReportsRepository.cs`, which uses `SqlDataAdapter.Fill` to populate an in-memory `DataSet` (`Startups` and `OpenPositions`), links them with a `DataRelation` (`Rel_Startup_Positions`), and filters/sorts via `DataView`."
 
----
-
-### Q2: How does FoundrLink protect user passwords against credential theft?
+### Q2: Why are ASP.NET validators configured with `EnableClientScript="false"` and `ValidationGroup`?
 > **Model Answer:**  
-> "FoundrLink never stores passwords in plaintext. We implement salted PBKDF2 (`Rfc2898DeriveBytes`) using 10,000 iterations and a 16-byte cryptographically secure random salt generated by `RNGCryptoServiceProvider`.  
-> The salt and iteration count are serialized with the digest as `{iterations}.{base64Salt}.{base64Hash}`. When verifying passwords during sign-in, we use constant-time bitwise comparison (`SlowEquals`) to eliminate timing side-channel attacks. We also maintain backward compatibility for legacy SHA-256 hashes."
+> "`Global.asax.cs` sets `ValidationSettings.UnobtrusiveValidationMode = UnobtrusiveValidationMode.None` so validation requires zero jQuery CDN dependencies. Setting `EnableClientScript="false"` guarantees authoritative server-side validation, while `ValidationGroup` ensures multiple forms or Master Page controls (like search vs. save buttons) validate independently."
 
----
-
-### Q3: Explain how Web Forms manages state between HTTP requests.
+### Q3: How does FoundrLink prevent Session Fixation, CSRF, and Suspended-User Access?
 > **Model Answer:**  
-> "HTTP is inherently stateless. FoundrLink maintains continuity using a multi-tiered state strategy:  
-> 1. **ViewState (`__VIEWSTATE`):** Encodes control state, active tab selections, and repeater indices on the client side, allowing controls to retain values across postbacks without hitting the database.  
-> 2. **Session State (`Session[...]`):** Maintains server-side in-memory user identity (`UserId`, `FullName`, `UserRole`) with a 60-minute sliding window.  
-> 3. **Application State (`Application[...]`):** Stores global system telemetry (total active sessions, system uptime).  
-> 4. **SQL Server Database:** Provides durable, permanent persistence that survives application recycles and server reboots."
+> "`SecurityHelper.SetUserSession` generates a brand-new session ID via `SessionIDManager`, abandons the pre-login session, and hands off credentials through a 2-minute single-use `HttpRuntime.Cache` entry. Master Pages assign `ViewStateUserKey = Session.SessionID` in `Page_Init` to prevent `__VIEWSTATE` CSRF replay. Finally, `EnsureActiveSessionValidated` revalidates `Role, Status` against `dbo.Users` once per request and fails closed if an admin suspends the user."
 
----
-
-### Q4: How is Role-Based Access Control (RBAC) enforced?
+### Q4: How does real-time messaging work without SignalR?
 > **Model Answer:**  
-> "Authorization is enforced at both the Master Page and individual page lifecycle levels. In `Admin.Master.cs`, `Page_Init` validates that `SecurityHelper.IsUserLoggedIn()` is true and that `Session["UserRole"] == "Admin"`. If an unauthenticated user or a non-admin role attempts to access `/Admin/*`, they are immediately redirected. Similarly, member workspace pages redirect unauthenticated requests to `/Login.aspx` with a `returnUrl` parameter."
-
----
-
-### Q5: How do you handle database transactions to maintain ACID compliance?
-> **Model Answer:**  
-> "For multi-step write operations — such as deleting a startup and cascading related team members, or accepting a connection request and simultaneously creating a private conversation thread — we utilize `SqlTransaction`. This guarantees atomicity: if any step fails, the entire transaction rolls back (`Rollback()`), leaving the database in a consistent state."
+> "`Messages.aspx` uses `<asp:ScriptManager>`, conditional `<asp:UpdatePanel>` regions (`upThreads`, `upMessages`), and an `<asp:Timer Interval="3000">`. Every 3 seconds, `tmrChatPoll_Tick` checks `MAX(MessageId)` for the user against `ViewState["LastSeenMessageId"]`; if a new message arrived, it updates only the panels and scrolls `#msgScrollArea` to the bottom."
 
 ---
 
 > [!TIP]
-> See **[Team Work Distribution](Team-Work-Distribution)** for the team roster and individual task ownership records.
+> See **[Team Work Distribution](Team-Work-Distribution)** for the team roster and deliverable ownership records.
