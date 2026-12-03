@@ -11,7 +11,7 @@ if (-not (Test-Path $msbuild)) {
 
 Write-Host "==========================================================" -ForegroundColor Cyan
 Write-Host "  FoundrLink Test Suite (CE545 Enterprise Computing)      " -ForegroundColor Cyan
-Write-Host "  Author: Chirag Fofandi (24CE0503)                      " -ForegroundColor Cyan
+Write-Host "  Author: Chirag Fofandi (24SOECE11138)                  " -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
 # 1. Build Project

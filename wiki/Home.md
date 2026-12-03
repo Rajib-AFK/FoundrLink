@@ -81,9 +81,9 @@ FoundrLink was developed for **CE545 — Enterprise Computing Through .NET Frame
 
 | Team Member | Student ID | Primary Technical Specialization |
 |---|---|---|
-| **Yash Vinchhi** | `24CE0501` | **Lead Software Architect & Backend/Database Specialist**<br/>Database schema & migrations, ADO.NET repositories, connection pooling, domain modeling, Terraform & Azure infrastructure. |
-| **Rajibul Sheikh** | `24CE0502` | **Frontend Lead & ASP.NET Web Forms Designer**<br/>Master pages (`Site.Master`, `User.Master`, `Admin.Master`), local Bootstrap/CSS design system, 24 ASPX Web Forms, server-side validation, AJAX polling UI. |
-| **Chirag Fofandi** | `24CE0503` | **QA & Security Lead / Admin & Moderation Specialist**<br/>Administration portal, OWASP ASVS security hardening, PBKDF2-SHA256 & session state architecture, 27-test harness (`Tests/TestRunner.cs`), TSEE compliance audit. |
+| **Yash Vinchhi** | `24SOECE11091` | **Lead Software Architect & Backend/Database Specialist**<br/>Database schema & migrations, ADO.NET repositories, connection pooling, domain modeling, Terraform & Azure infrastructure. |
+| **Rajibul Sheikh** | `24SOECE11114` | **Frontend Lead & ASP.NET Web Forms Designer**<br/>Master pages (`Site.Master`, `User.Master`, `Admin.Master`), local Bootstrap/CSS design system, 24 ASPX Web Forms, server-side validation, AJAX polling UI. |
+| **Chirag Fofandi** | `24SOECE11138` | **QA & Security Lead / Admin & Moderation Specialist**<br/>Administration portal, OWASP ASVS security hardening, PBKDF2-SHA256 & session state architecture, 27-test harness (`Tests/TestRunner.cs`), TSEE compliance audit. |
 
 - **Faculty Mentor:** Prof. CE545 Project Coordinator
 - **Repository:** [Rajib-AFK/FoundrLink](https://github.com/Rajib-AFK/FoundrLink)

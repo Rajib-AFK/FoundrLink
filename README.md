@@ -139,6 +139,6 @@ Release deployments also apply [Web.Release.config](Web.Release.config) to strip
 
 Developed for **CE545: Enterprise Computing Through .NET Frameworks (AY 2026–27)**:
 
-- **Yash Vinchhi** (`24CE0501`) — Lead Software Architect & Backend/Database Specialist
-- **Rajibul Sheikh** (`24CE0502`) — Frontend Lead / ASP.NET Web Forms Designer
-- **Chirag Fofandi** (`24CE0503`) — QA & Security Lead / Admin & Moderation Specialist
+- **Yash Vinchhi** (`24SOECE11091`) — Lead Software Architect & Backend/Database Specialist
+- **Rajibul Sheikh** (`24SOECE11114`) — Frontend Lead / ASP.NET Web Forms Designer
+- **Chirag Fofandi** (`24SOECE11138`) — QA & Security Lead / Admin & Moderation Specialist
